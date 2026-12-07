@@ -1,296 +1,188 @@
-using System.Collections;
-using System.Collections.Generic;
-using TMPro;
+using System;
+using KalebGebrehiwot.MobileCore;
+using KalebGebrehiwot.MobileCore.Ads;
 using UnityEngine;
 using UnityEngine.Events;
+using UnityEngine.Serialization;
 
-public class AdsManager : MonoBehaviour
+/// <summary>
+/// Game-side wrapper around MobileCore's <see cref="IAdService"/>. The public methods keep their
+/// legacy names and signatures because scene buttons call them through UnityEvents.
+/// Stays in the global namespace for the same reason (UnityEvents store the type name).
+/// </summary>
+public sealed class AdsManager : MonoBehaviour
 {
+    private const string PlaysSinceAdKey = "PlaysSinceAd";
+
     private static AdsManager instance;
 
-    [SerializeField] private string appKey_IS;
+    [Tooltip("No longer used: the LevelPlay app key now lives in Resources/MobileCore/LevelPlayAdSettings. Copy it there; this field can then be removed.")]
+    [FormerlySerializedAs("appKey_IS")]
+    [SerializeField] private string _legacyAppKey;
 
     [Header("Rewarded Ads")]
-   
-    [SerializeField] private UnityEvent onRefillReward;
-    [SerializeField] private UnityEvent onReviveReward;
-    [SerializeField] private TextMeshProUGUI rewardTest;
-
-    private int rewardIndex;
+    [FormerlySerializedAs("onRefillReward")]
+    [SerializeField] private UnityEvent _onRefillReward;
+    [FormerlySerializedAs("onReviveReward")]
+    [SerializeField] private UnityEvent _onReviveReward;
 
     //-------------- Getters and Setters ----------------------
     public static AdsManager Instance { get { return instance; } }
     //---------------------------------------------------------
+
     private void Awake()
     {
-        if(instance == null)
+        if (instance == null)
         {
             instance = this;
         }
     }
-    void OnApplicationPause(bool isPaused)
-    {
-        IronSource.Agent.onApplicationPause(isPaused);
-    }
 
     private void Start()
     {
-        IronSource.Agent.init(appKey_IS);
-
-        LoadInterstitial();
-        LoadRewardedAd();
-        //IronSource.Agent.validateIntegration();
-        //Debug.Log("Initializing Ads");
+        InitializeAds();
     }
 
-    private void OnEnable()
+    private async void InitializeAds()
     {
-        IronSourceEvents.onSdkInitializationCompletedEvent += SdkInitializationCompletedEvent;
+        if (!TryGetAds(out IAdService ads) || ads.IsInitialized)
+        {
+            return;
+        }
 
-
-        IronSourceRewardedVideoEvents.onAdOpenedEvent += RewardedVideoOnAdOpenedEvent;
-        IronSourceRewardedVideoEvents.onAdClosedEvent += RewardedVideoOnAdClosedEvent;
-        IronSourceRewardedVideoEvents.onAdAvailableEvent += RewardedVideoOnAdAvailable;
-        IronSourceRewardedVideoEvents.onAdUnavailableEvent += RewardedVideoOnAdUnavailable;
-        IronSourceRewardedVideoEvents.onAdShowFailedEvent += RewardedVideoOnAdShowFailedEvent;
-        IronSourceRewardedVideoEvents.onAdRewardedEvent += RewardedVideoOnAdRewardedEvent;
-        IronSourceRewardedVideoEvents.onAdClickedEvent += RewardedVideoOnAdClickedEvent;
-
-        //Interstitial Events
-        IronSourceInterstitialEvents.onAdReadyEvent += InterstitialOnAdReadyEvent;
-        IronSourceInterstitialEvents.onAdLoadFailedEvent += InterstitialOnAdLoadFailed;
-        IronSourceInterstitialEvents.onAdOpenedEvent += InterstitialOnAdOpenedEvent;
-        IronSourceInterstitialEvents.onAdClickedEvent += InterstitialOnAdClickedEvent;
-        IronSourceInterstitialEvents.onAdShowSucceededEvent += InterstitialOnAdShowSucceededEvent;
-        IronSourceInterstitialEvents.onAdShowFailedEvent += InterstitialOnAdShowFailedEvent;
-        IronSourceInterstitialEvents.onAdClosedEvent += InterstitialOnAdClosedEvent;
-
-        //Banner Events
-        IronSourceBannerEvents.onAdLoadedEvent += BannerOnAdLoadedEvent;
-        IronSourceBannerEvents.onAdLoadFailedEvent += BannerOnAdLoadFailedEvent;
-        IronSourceBannerEvents.onAdClickedEvent += BannerOnAdClickedEvent;
-        IronSourceBannerEvents.onAdScreenPresentedEvent += BannerOnAdScreenPresentedEvent;
-        IronSourceBannerEvents.onAdScreenDismissedEvent += BannerOnAdScreenDismissedEvent;
-        IronSourceBannerEvents.onAdLeftApplicationEvent += BannerOnAdLeftApplicationEvent;
-
+        try
+        {
+            // Consent is not set yet: the game has no consent flow. SDK defaults apply.
+            bool initialized = await ads.InitializeAsync();
+            if (!initialized)
+            {
+                Debug.LogWarning("[AdsManager] Ads failed to initialize.");
+            }
+        }
+        catch (Exception e)
+        {
+            Debug.LogException(e);
+        }
     }
-    private void SdkInitializationCompletedEvent()
+
+    private static bool TryGetAds(out IAdService ads)
     {
-        Debug.Log("Ads Initialized");
+        if (Services.TryGet(out ads))
+        {
+            return true;
+        }
+
+        Debug.LogWarning("[AdsManager] No IAdService registered. Ads are disabled.");
+        return false;
     }
 
-    //---------- Rewarded Ads Functions ---------------
+    private static void ResetPlaysSinceAd(AdResult result)
+    {
+        if (result == AdResult.Completed || result == AdResult.Skipped)
+        {
+            PlayerPrefs.SetInt(PlaysSinceAdKey, 0);
+        }
+    }
+
+    //---------- Rewarded Ads ---------------
+
+    /// <summary>Kept for scene wiring. MobileCore loads and reloads rewarded ads automatically.</summary>
     public void LoadRewardedAd()
+    {
+    }
+
+    public bool RewardedAdAvailable()
+    {
+        return Services.TryGet(out IAdService ads) && ads.IsRewardedReady;
+    }
+
+    /// <param name="placementindex">0 = revive, 1 = ammo refill.</param>
+    public async void ShowRewardedAd(int placementindex)
     {
         if (!RewardedAdAvailable())
         {
-            IronSource.Agent.loadRewardedVideo();
-        }
-  
-    }
-    public bool RewardedAdAvailable()
-    {
-        return IronSource.Agent.isRewardedVideoAvailable();
-    }
- 
-    public void ShowRewardedAd(int placementindex)
-    {
-        rewardIndex = placementindex;
-        if (RewardedAdAvailable())
-        {
-            IronSource.Agent.showRewardedVideo();
-        }
-        else
-        {
             Debug.Log("Rewarded Ad not ready");
-            LoadRewardedAd();
+            return;
         }
 
+        try
+        {
+            AdResult result = await Services.Get<IAdService>().ShowRewardedAsync();
+            ResetPlaysSinceAd(result);
+
+            // The scene may have reloaded while the ad was showing.
+            if (this == null || result != AdResult.Completed)
+            {
+                return;
+            }
+
+            switch (placementindex)
+            {
+                case 0:
+                    _onReviveReward.Invoke();
+                    break;
+                case 1:
+                    _onRefillReward.Invoke();
+                    break;
+            }
+        }
+        catch (Exception e)
+        {
+            Debug.LogException(e);
+        }
     }
 
-    // ---------- Interstitial Ads Functions --------------
+    // ---------- Interstitial Ads --------------
+
     public bool InterstitialAdAvailable()
     {
-        return IronSource.Agent.isInterstitialReady();
+        return Services.TryGet(out IAdService ads) && ads.IsInterstitialReady;
     }
+
+    /// <summary>Kept for scene wiring. MobileCore loads and reloads interstitial ads automatically.</summary>
     public void LoadInterstitial()
+    {
+    }
+
+    public async void ShowInterstitialAd()
     {
         if (!InterstitialAdAvailable())
         {
-            IronSource.Agent.loadInterstitial();
-        }
-        
-    }
-    public void ShowInterstitialAd()
-    {
-        
-        if (InterstitialAdAvailable())
-        {
-            IronSource.Agent.showInterstitial();
-        }
-        else
-        {
             Debug.Log("Interstitial Ad not ready");
-            LoadInterstitial();
+            return;
+        }
+
+        try
+        {
+            AdResult result = await Services.Get<IAdService>().ShowInterstitialAsync();
+            ResetPlaysSinceAd(result);
+        }
+        catch (Exception e)
+        {
+            Debug.LogException(e);
         }
     }
 
     // ------------- Banner Ads -------------------
+
     public void LoadBannerAd()
     {
-        IronSource.Agent.loadBanner(IronSourceBannerSize.BANNER, IronSourceBannerPosition.BOTTOM);
+        ShowBannerAd();
     }
+
     public void ShowBannerAd()
     {
-        IronSource.Agent.displayBanner();
+        if (TryGetAds(out IAdService ads))
+        {
+            ads.ShowBanner(BannerPosition.Bottom);
+        }
     }
+
     public void DestroyBanner()
     {
-        IronSource.Agent.destroyBanner();
-    }
-
-
-    //----------------------- Rewarded Ads Callbacks  ---------------------
-    // Indicates that there’s an available ad.
-    // The adInfo object includes information about the ad that was loaded successfully
-    // This replaces the RewardedVideoAvailabilityChangedEvent(true) event
-    void RewardedVideoOnAdAvailable(IronSourceAdInfo adInfo)
-    {
-    }
-    // Indicates that no ads are available to be displayed
-    // This replaces the RewardedVideoAvailabilityChangedEvent(false) event
-    void RewardedVideoOnAdUnavailable()
-    {
-    }
-    // The Rewarded Video ad view has opened. Your activity will loose focus.
-    void RewardedVideoOnAdOpenedEvent(IronSourceAdInfo adInfo)
-    {
-        PlayerPrefs.SetInt("PlaysSinceAd",0);
-    }
-    // The Rewarded Video ad view is about to be closed. Your activity will regain its focus.
-    void RewardedVideoOnAdClosedEvent(IronSourceAdInfo adInfo)
-    {
-    }
-    // The user completed to watch the video, and should be rewarded.
-    // The placement parameter will include the reward data.
-    // When using server-to-server callbacks, you may ignore this event and wait for the ironSource server callback.
-    void RewardedVideoOnAdRewardedEvent(IronSourcePlacement placement, IronSourceAdInfo adInfo)
-    {
-        string reward = placement.getRewardName();
-
-        switch (rewardIndex)
+        if (TryGetAds(out IAdService ads))
         {
-            case 0:
-                onReviveReward.Invoke();
-                break;
-            case 1:
-                onRefillReward.Invoke();
-                break;
+            ads.HideBanner();
         }
-        
     }
-    // The rewarded video ad was failed to show.
-    void RewardedVideoOnAdShowFailedEvent(IronSourceError error, IronSourceAdInfo adInfo)
-    {
-    }
-    // Invoked when the video ad was clicked.
-    // This callback is not supported by all networks, and we recommend using it only if
-    // it’s supported by all networks you included in your build.
-    void RewardedVideoOnAdClickedEvent(IronSourcePlacement placement, IronSourceAdInfo adInfo)
-    {
-    }
-
-    //--------------------- Interstitial Ads Callbacks -------------------
-    // Invoked when the interstitial ad was loaded succesfully.
-    void InterstitialOnAdReadyEvent(IronSourceAdInfo adInfo)
-    {
-    }
-    // Invoked when the initialization process has failed.
-    void InterstitialOnAdLoadFailed(IronSourceError ironSourceError)
-    {
-    }
-    // Invoked when the Interstitial Ad Unit has opened. This is the impression indication. 
-    void InterstitialOnAdOpenedEvent(IronSourceAdInfo adInfo)
-    {
-        PlayerPrefs.SetInt("PlaysSinceAd", 0);
-    }
-    // Invoked when end user clicked on the interstitial ad
-    void InterstitialOnAdClickedEvent(IronSourceAdInfo adInfo)
-    {
-    }
-    // Invoked when the ad failed to show.
-    void InterstitialOnAdShowFailedEvent(IronSourceError ironSourceError, IronSourceAdInfo adInfo)
-    {
-    }
-    // Invoked when the interstitial ad closed and the user went back to the application screen.
-    void InterstitialOnAdClosedEvent(IronSourceAdInfo adInfo)
-    {
-    }
-    // Invoked before the interstitial ad was opened, and before the InterstitialOnAdOpenedEvent is reported.
-    // This callback is not supported by all networks, and we recommend using it only if  
-    // it's supported by all networks you included in your build. 
-    void InterstitialOnAdShowSucceededEvent(IronSourceAdInfo adInfo)
-    {
-    }
-
-    //------------------------ Banner Ads Callbacks----------------------
-
-    //Invoked once the banner has loaded
-    void BannerOnAdLoadedEvent(IronSourceAdInfo adInfo)
-    {
-    }
-    //Invoked when the banner loading process has failed.
-    void BannerOnAdLoadFailedEvent(IronSourceError ironSourceError)
-    {
-    }
-    // Invoked when end user clicks on the banner ad
-    void BannerOnAdClickedEvent(IronSourceAdInfo adInfo)
-    {
-    }
-    //Notifies the presentation of a full screen content following user click
-    void BannerOnAdScreenPresentedEvent(IronSourceAdInfo adInfo)
-    {
-    }
-    //Notifies the presented screen has been dismissed
-    void BannerOnAdScreenDismissedEvent(IronSourceAdInfo adInfo)
-    {
-    }
-    //Invoked when the user leaves the app
-    void BannerOnAdLeftApplicationEvent(IronSourceAdInfo adInfo)
-    {
-    }
-
-
-    private void OnDisable()
-    {
-        IronSourceEvents.onSdkInitializationCompletedEvent -= SdkInitializationCompletedEvent;
-        
-        //Rewarded Events
-        IronSourceRewardedVideoEvents.onAdOpenedEvent -= RewardedVideoOnAdOpenedEvent;
-        IronSourceRewardedVideoEvents.onAdClosedEvent -= RewardedVideoOnAdClosedEvent;
-        IronSourceRewardedVideoEvents.onAdAvailableEvent -= RewardedVideoOnAdAvailable;
-        IronSourceRewardedVideoEvents.onAdUnavailableEvent -= RewardedVideoOnAdUnavailable;
-        IronSourceRewardedVideoEvents.onAdShowFailedEvent -= RewardedVideoOnAdShowFailedEvent;
-        IronSourceRewardedVideoEvents.onAdRewardedEvent -= RewardedVideoOnAdRewardedEvent;
-        IronSourceRewardedVideoEvents.onAdClickedEvent -= RewardedVideoOnAdClickedEvent;
-
-        //Interstitial Events
-        IronSourceInterstitialEvents.onAdReadyEvent -= InterstitialOnAdReadyEvent;
-        IronSourceInterstitialEvents.onAdLoadFailedEvent -= InterstitialOnAdLoadFailed;
-        IronSourceInterstitialEvents.onAdOpenedEvent -= InterstitialOnAdOpenedEvent;
-        IronSourceInterstitialEvents.onAdClickedEvent -= InterstitialOnAdClickedEvent;
-        IronSourceInterstitialEvents.onAdShowSucceededEvent -= InterstitialOnAdShowSucceededEvent;
-        IronSourceInterstitialEvents.onAdShowFailedEvent -= InterstitialOnAdShowFailedEvent;
-        IronSourceInterstitialEvents.onAdClosedEvent -= InterstitialOnAdClosedEvent;
-
-        //Banner Events
-        IronSourceBannerEvents.onAdLoadedEvent -= BannerOnAdLoadedEvent;
-        IronSourceBannerEvents.onAdLoadFailedEvent -= BannerOnAdLoadFailedEvent;
-        IronSourceBannerEvents.onAdClickedEvent -= BannerOnAdClickedEvent;
-        IronSourceBannerEvents.onAdScreenPresentedEvent -= BannerOnAdScreenPresentedEvent;
-        IronSourceBannerEvents.onAdScreenDismissedEvent -= BannerOnAdScreenDismissedEvent;
-        IronSourceBannerEvents.onAdLeftApplicationEvent -= BannerOnAdLeftApplicationEvent;
-    }
-
-
 }
