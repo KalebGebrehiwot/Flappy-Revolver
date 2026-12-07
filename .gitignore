@@ -1,0 +1,98 @@
+# ==============================================================================
+# Unity Generated Directories (Root & Subfolders)
+# ==============================================================================
+/[Ll]ibrary/
+/[Tt]emp/
+/[Oo]bj/
+/[Bb]uild/
+/[Bb]uilds/
+/[Ll]ogs/
+/[Uu]ser[Ss]ettings/
+
+# MemoryCaptures can get very large during profiling
+/[Mm]emoryCaptures/
+
+# Recordings directory used by Unity Recorder
+/[Rr]ecordings/
+
+# ==============================================================================
+# Asset Store & Package Manager
+# ==============================================================================
+# Uncomment the line below if you do not want to commit imported Asset Store packages
+# /[Aa]ssets/[Aa]sset[Ss]tore[Tt]ools*
+
+# Ignore cached UPM packages (ProjectSettings/Packages/manifest.json tracks them)
+/[Pp]ackages/com.unity.*
+!/[Pp]ackages/manifest.json
+!/[Pp]ackages/packages-lock.json
+
+# ==============================================================================
+# Unity 6 Specific & Migration Artifacts
+# ==============================================================================
+# Unity 6 Bee build system & shader cache artifacts
+.bee/
+/[Ll]ibrary/[Bb]ee/
+/[Ll]ibrary/[Ss]hader[Cc]ache/
+
+# Unity 6 Multiplayer Play Mode (MPPM) virtual project clones
+/[Ll]ibrary/VP/
+
+# Unity Version Control / Plastic SCM local workspace metadata
+/.plastic/
+ignore.conf
+
+# ==============================================================================
+# IDE, OS & AI Coding Assistant Files
+# ==============================================================================
+# Visual Studio / VS Code / JetBrains Rider
+.vs/
+.vscode/
+.idea/
+*.csproj
+*.unityproj
+*.sln
+*.suo
+*.tmp
+*.user
+*.userprefs
+*.pidb
+*.booproj
+*.svd
+*.pdb
+*.mdb
+*.opendb
+*.VC.db
+
+# Unity3D generated meta files for ignored folders
+*.pidb.meta
+*.pdb.meta
+*.mdb.meta
+
+# OS generated files
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+desktop.ini
+
+# ==============================================================================
+# Builds & Crash Reports
+# ==============================================================================
+*.apk
+*.aab
+*.unitypackage
+*.app
+sysinfo.txt
+crashlytics-build.properties
+
+# ==============================================================================
+# Optional: Secrets & Environment Files (Ad Mediation / API Keys)
+# ==============================================================================
+.env
+*.keystore
+*.jks
+google-services.json
+GoogleService-Info.plist
