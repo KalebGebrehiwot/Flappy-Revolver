@@ -1,156 +1,134 @@
-using System.Collections;
-using System.Collections.Generic;
+using FlappyRevolver.UI;
+using KalebGebrehiwot.UGUIExtension;
 using UnityEngine;
-using UnityEngine.UI;
-using TMPro;
 
-public class UIManager : MonoBehaviour
+/// <summary>
+/// Routes EventManager game events to UGUI_Extension screen pushes and pops. The screens fill their own UI.
+/// Stays in the global namespace and keeps its public method names: scene buttons call MenuUI and
+/// LeaderBoardUI through UnityEvents, and PlayerControlls / ReloadPickUp call UpdateBulletUI.
+/// </summary>
+public sealed class UIManager : MonoBehaviour
 {
     public static UIManager instance;
-   
-    [SerializeField] TextMeshProUGUI scoreUI,finalScoreTxt,MenuHighScoreTxt,bonusScoreUI, GOHighScore, bottlesHitTxt;
-    [SerializeField] GameObject[] bulletUIs;
-    [SerializeField] GameObject[] backUpBulletsUI;
 
-    [SerializeField] UIAnimator uiAnimator;
-    [SerializeField] Button rewardedAdButton,rewardedAdButton2;
-    [SerializeField] GameObject newHStxt, tutText;
+    [SerializeField] private UINavigationManager _navigation;
 
+    [Header("Layers")]
+    [SerializeField] private UILayer _screensLayer;
+    [SerializeField] private UILayer _hudLayer;
 
+    [Header("Screens")]
+    [SerializeField] private HudScreen _hudScreen;
+    [SerializeField] private PauseScreen _pauseScreen;
+    [SerializeField] private GameOverScreen _gameOverScreen;
+    [SerializeField] private LeaderboardScreen _leaderboardScreen;
+    [SerializeField] private ReserveAmmoScreen _reserveAmmoScreen;
 
     private void Awake()
     {
         instance = this;
     }
 
-    private void Start()
-    {
-        uiAnimator = GetComponent<UIAnimator>();
-        MenuUI();
-       
-    }
-    private void FixedUpdate()
-    {
-        
-        
-
-        if (GameManager._GameManInstance.gameState == GameManager.GameState.PlayState)
-        {
-            scoreUI.text =Mathf.RoundToInt(GameManager._GameManInstance.score/4) + "m";
-            bonusScoreUI.text = "Bonus : " + GameManager._GameManInstance.BonusScore.ToString();
-        }
-
-        
-
-    }
-   
     public void UpdateBulletUI()
     {
-        int ammoCount = GameManager._GameManInstance.playerControlls.ammo;
-        int backUpAmmoCount = GameManager._GameManInstance.playerControlls.backUpAmmo;
-
-
-        for (int i = 0; i < bulletUIs.Length; i++)
-        {
-            if (i < ammoCount)
-            {
-                bulletUIs[i].SetActive(true);
-
-            }
-            else
-            {
-                bulletUIs[i].SetActive(false);
-            }
-        }
-        for (int i = 0; i < backUpBulletsUI.Length; i++)
-        {
-            if (i < backUpAmmoCount)
-            {
-                backUpBulletsUI[i].SetActive(true);
-
-            }
-            else
-            {
-                backUpBulletsUI[i].SetActive(false);
-            }
-        }
-    }
-    void PlayUI()
-    {
-        uiAnimator.PlayUI();
-    }
-    void PauseUI()
-    {
-        uiAnimator.PauseUI();
-    }
-    void GameOverUI()
-    {
-        rewardedAdButton2.interactable = !GameManager._GameManInstance.hasRevived;
-
-        uiAnimator.GameOverUI();
-        finalScoreTxt.text = (GameManager._GameManInstance.finalScore).ToString();
-        GOHighScore.text = StoreOrLoadScore.GetScore(GameManager._GameManInstance.encryptionKey).ToString();
-        bottlesHitTxt.text = "x" + GameManager._GameManInstance.bottlesHit;
-        if (GameManager._GameManInstance.newHighScore)
-        {
-            newHStxt.SetActive(true);
-        }
-        else
-        {
-            newHStxt.SetActive(false);
-        }
+        _hudScreen.RefreshAmmo();
+        _reserveAmmoScreen.RefreshAmmo();
     }
 
- 
+    /// <summary>Back to the main menu (the root of the main layer).</summary>
     public void MenuUI()
     {
-        rewardedAdButton.interactable = (GameManager._GameManInstance.playerControlls.backUpAmmo < 6) ;
-
-        MenuHighScoreTxt.text = GameManager._GameManInstance.HighScore.ToString();
-        uiAnimator.MenuUI();
-        int randInt = Random.Range(0, 101);
-        if(randInt > 80)
-        {
-          
-            tutText.SetActive(true);
-        }
-        else
-        {
-            
-            tutText.SetActive(false);   
-        }
+        _ = _navigation.PopToRoot(_screensLayer);
     }
 
     public void LeaderBoardUI()
     {
-      //  UIanimator.Play("LeaderBoardUIAnim");
+        if (!_leaderboardScreen.IsOnStack)
+        {
+            _ = _navigation.Push<LeaderboardScreen>();
+        }
     }
-  
+
+    private void PlayUI()
+    {
+        // After a revive the HUD is still on the stack below Game Over, and the next tap starts the game again.
+        if (!_hudScreen.IsOnStack)
+        {
+            _ = _navigation.Push<HudScreen>();
+        }
+    }
+
+    private void PauseUI()
+    {
+        if (!_pauseScreen.IsOnStack)
+        {
+            _ = _navigation.Push<PauseScreen>();
+        }
+        HideReserveAmmo();
+    }
+
+    private void ResumeUI()
+    {
+        PopIfTop(_pauseScreen);
+        ShowReserveAmmo();
+    }
+
+    private void GameOverUI()
+    {
+        if (!_gameOverScreen.IsOnStack)
+        {
+            _ = _navigation.Push<GameOverScreen>();
+        }
+        HideReserveAmmo();
+    }
+
+    private void ReviveUI()
+    {
+        PopIfTop(_gameOverScreen);
+        ShowReserveAmmo();
+    }
+
+    private void PopIfTop(UIScreen screen)
+    {
+        if (_screensLayer.TopScreen == screen)
+        {
+            _ = _navigation.Pop(_screensLayer);
+        }
+    }
+
+    private void ShowReserveAmmo()
+    {
+        if (!_reserveAmmoScreen.IsOnStack)
+        {
+            _ = _navigation.Push<ReserveAmmoScreen>();
+        }
+    }
+
+    private void HideReserveAmmo()
+    {
+        if (_hudLayer.TopScreen == _reserveAmmoScreen)
+        {
+            _ = _navigation.Pop(_hudLayer);
+        }
+    }
 
     private void OnEnable()
     {
         EventManager._EventManInstance.OnGameOver += GameOverUI;
         EventManager._EventManInstance.OnGameStart += PlayUI;
         EventManager._EventManInstance.OnGamePause += PauseUI;
-        EventManager._EventManInstance.OnGameResume += PlayUI;
-        EventManager._EventManInstance.OnRevive += PlayUI;
+        EventManager._EventManInstance.OnGameResume += ResumeUI;
+        EventManager._EventManInstance.OnRevive += ReviveUI;
         EventManager._EventManInstance.OnLeaderBoardOpen += LeaderBoardUI;
-
-       
-       
-        
     }
+
     private void OnDisable()
     {
         EventManager._EventManInstance.OnGameOver -= GameOverUI;
         EventManager._EventManInstance.OnGameStart -= PlayUI;
         EventManager._EventManInstance.OnGamePause -= PauseUI;
-        EventManager._EventManInstance.OnGameResume -= PlayUI;
-        EventManager._EventManInstance.OnRevive -= PlayUI;
+        EventManager._EventManInstance.OnGameResume -= ResumeUI;
+        EventManager._EventManInstance.OnRevive -= ReviveUI;
         EventManager._EventManInstance.OnLeaderBoardOpen -= LeaderBoardUI;
-
-
-
     }
-
 }

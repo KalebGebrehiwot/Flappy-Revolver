@@ -1,4 +1,6 @@
 using System;
+using FlappyRevolver.Ads;
+using FlappyRevolver.UI;
 using KalebGebrehiwot.MobileCore;
 using KalebGebrehiwot.MobileCore.Ads;
 using UnityEngine;
@@ -26,6 +28,10 @@ public sealed class AdsManager : MonoBehaviour
     [FormerlySerializedAs("onReviveReward")]
     [SerializeField] private UnityEvent _onReviveReward;
 
+    [Header("Consent")]
+    [Tooltip("Ads initialize only after this has the player's consent answer.")]
+    [SerializeField] private AdConsentPrompt _consentPrompt;
+
     //-------------- Getters and Setters ----------------------
     public static AdsManager Instance { get { return instance; } }
     //---------------------------------------------------------
@@ -52,16 +58,41 @@ public sealed class AdsManager : MonoBehaviour
 
         try
         {
-            // Consent is not set yet: the game has no consent flow. SDK defaults apply.
+            // Shows the consent screen on first launch; afterwards returns the saved answer at once.
+            AdConsent consent = await _consentPrompt.GetConsentAsync();
+
+            // The scene may have reloaded while the consent screen was open.
+            if (this == null)
+            {
+                return;
+            }
+
+            consent.ApplyTo(ads);
             bool initialized = await ads.InitializeAsync();
             if (!initialized)
             {
                 Debug.LogWarning("[AdsManager] Ads failed to initialize.");
             }
         }
+        catch (OperationCanceledException)
+        {
+            // The scene was unloaded before the player answered the consent screen.
+        }
         catch (Exception e)
         {
             Debug.LogException(e);
+        }
+    }
+
+    /// <summary>
+    /// Passes a changed consent answer (from Settings) to the ad SDK. With LevelPlay, CCPA and COPPA
+    /// changes made after initialization take full effect on the next launch.
+    /// </summary>
+    public void ApplyConsent(AdConsent consent)
+    {
+        if (TryGetAds(out IAdService ads))
+        {
+            consent.ApplyTo(ads);
         }
     }
 
