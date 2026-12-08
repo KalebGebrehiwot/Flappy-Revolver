@@ -4,6 +4,7 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.EventSystems;
 using TMPro;
+using FlappyRevolver.Controls;
 
 
 public class GameManager : MonoBehaviour
@@ -33,9 +34,12 @@ public class GameManager : MonoBehaviour
     public float randCloudsx;
 
     private GameObject player;
+    private GameplayControls _controls;
 
     private void Awake()
     {
+        _controls = new GameplayControls();
+
         QualitySettings.vSyncCount = 0;
         if(Application.targetFrameRate != 60)
         {
@@ -82,7 +86,8 @@ public class GameManager : MonoBehaviour
         //{
         //    Debug.Log(StoreOrLoadScore.GetScore(encryptionKey));
         //}
-        if (Input.GetKey(KeyCode.R))
+        // Development cheat: Debug.isDebugBuild is true in the Editor and in Development Builds only.
+        if (Debug.isDebugBuild && _controls.RefillAmmo.IsPressed())
         {
             RefillBackUpAmmo();
         }
@@ -90,21 +95,15 @@ public class GameManager : MonoBehaviour
         switch (gameState)
         {
             case GameState.MenuState:
-                
-                if(Input.touchCount > 0)
+
+                if(_controls.Tap.WasPressedThisFrame())
                 {
-                    Touch touch = Input.GetTouch(0);
                     if( !EventSystem.current.IsPointerOverGameObject())
                     {
-                    
-                        if(touch.phase == TouchPhase.Began )
-                        {
                            EventManager._EventManInstance.StartGameEvent();
                              gameState = GameState.PlayState;
-                       
-                        }
                     }
-                }else if (Input.GetKey(KeyCode.Space))
+                }else if (_controls.ShootKey.WasPressedThisFrame())
                 {
                         EventManager._EventManInstance.StartGameEvent();
                         gameState = GameState.PlayState;
@@ -251,7 +250,8 @@ public class GameManager : MonoBehaviour
     }
     private void OnEnable()
     {
-       
+        _controls.Enable();
+
         EventManager._EventManInstance.OnGameOver += GameOver;
         EventManager._EventManInstance.OnGamePause += PauseGame;
         EventManager._EventManInstance.OnGameResume += ResumeGame;
@@ -261,11 +261,16 @@ public class GameManager : MonoBehaviour
     }
     private void OnDisable()
     {
-      
+        _controls.Disable();
+
         EventManager._EventManInstance.OnGameOver -= GameOver;
         EventManager._EventManInstance.OnGamePause -= PauseGame;
         EventManager._EventManInstance.OnGameResume -= ResumeGame;
         EventManager._EventManInstance.OnRevive -= Revive;
         EventManager._EventManInstance.OnBonusHit -= AddBonusScore;
+    }
+    private void OnDestroy()
+    {
+        _controls.Dispose();
     }
 }

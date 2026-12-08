@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Unity.VisualScripting;
 using UnityEngine;
 using UnityEngine.EventSystems;
+using FlappyRevolver.Controls;
 
 public class PlayerControlls : MonoBehaviour
 {
@@ -16,7 +17,13 @@ public class PlayerControlls : MonoBehaviour
 
     private Rigidbody2D rb;
     private Transform shotPos;
-    
+    private GameplayControls _controls;
+
+    private void Awake()
+    {
+        _controls = new GameplayControls();
+    }
+
     void Start()
     {
         rb = GetComponent<Rigidbody2D>();
@@ -32,20 +39,14 @@ public class PlayerControlls : MonoBehaviour
 
         if (GameManager._GameManInstance.gameState == GameManager.GameState.PlayState)
         {
-            if ( Input.touchCount > 0)
+            if (_controls.Tap.WasPressedThisFrame())
             {
-                Touch touch = Input.GetTouch(0);
                 if (!EventSystem.current.IsPointerOverGameObject())
                 {
-               
-                    if(touch.phase == TouchPhase.Began)
-                    {
                        Shoot();
-                    }
-                    
                 }
             }
-            else if (Input.GetKeyDown(KeyCode.Space))
+            else if (_controls.ShootKey.WasPressedThisFrame())
             {
                 
                     Shoot();
@@ -111,11 +112,17 @@ public class PlayerControlls : MonoBehaviour
     }
     private void OnEnable()
     {
+        _controls.Enable();
         EventManager._EventManInstance.OnGameStart += UpdateBackUpAmmo;
     }
     private void OnDisable()
     {
+        _controls.Disable();
         EventManager._EventManInstance.OnGameStart -= UpdateBackUpAmmo;
+    }
+    private void OnDestroy()
+    {
+        _controls.Dispose();
     }
 
     IEnumerator FlashTimer()
