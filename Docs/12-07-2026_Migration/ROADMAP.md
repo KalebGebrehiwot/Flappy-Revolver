@@ -1,4 +1,4 @@
-# version 2.0.0 (current)
+# version 2.0.x
 Order changed on 2026-12-07: the packages come first, because the legacy `AdsManager` (old `IronSource.Agent` API, removed in LevelPlay 9) stops the project from compiling, and that blocks the URP move.
 
 ## version 2.0.1 - Import+Implement com.KalebGebrehiwot.MobileCore. (Done 2026-12-07: ads go through `IAdService`; compiles.)
@@ -73,6 +73,14 @@ Allow Cancel Pop is off on Menu, Hud, Pause, GameOver and Consent (Android Back 
 - Done by the developer in the Editor with the Render Pipeline Converter (Window > Rendering > Render Pipeline Converter): it creates the pipeline assets and converts materials. Claude then reviews the result and fixes any scripts that break.
 - ** Done when: ** The project relies on URP and all the warnings about Built in Render pipeline being deprecated are gone.
 
-## version 2.0.5 - Leaderboard (proposed).
+# Version 2.1.x (current)
+## version 2.1.0 - Consent UI polish and release 
+- I will manually update the UI sprites and animations to look better for the new screens. Also disable any Leaderboard or User Authenication buttons/screens until implementation in later updates.
+** Done when: ** I've polished the UI and released v2.1.0 to the Google play store.
+
+## version 2.1.1 - Setup GPGS and User Authentication. 
+- I will add Google play games configuration details and claude will help in implementing authentication of user with Google play games and Unity UGS.
+- ** Done when: ** Users authenticate upon initialization of the app and have the option to change sign in from the setting menu.
+## version 2.1.2 - Leaderboard (proposed).
 - Unity Leaderboards through MobileCore (`IPlayerAccountService` + `ILeaderboardService`), with the UI built in UGUI_Extension.
 - ** Done when: ** The final score is submitted on game over and a leaderboard screen shows the top scores and the player's rank.
