@@ -21,6 +21,10 @@ namespace FlappyRevolver.UI
     /// </summary>
     public sealed class UsernameScreen : UIResultScreen<bool>, IUIScreenArgs<UsernameScreenMode>
     {
+        /// <summary>Game limit, before the #1234 suffix. Tighter than MobileCore's PlayerNames.MaxLength (50).</summary>
+        public const int MaxNameLength = 16;
+
+        private const string TooLongText = "Name cannot be longer than 16 characters.";
         private const string SkipLabel = "Skip";
         private const string CancelLabel = "Cancel";
         private const string CurrentNamePrefix = "Current name: ";
@@ -40,7 +44,7 @@ namespace FlappyRevolver.UI
 
         private void Awake()
         {
-            _nameField.characterLimit = PlayerNames.MaxLength;
+            _nameField.characterLimit = MaxNameLength;
             _nameField.onValueChanged.AddListener(OnNameChanged);
             _saveButton.onClick.AddListener(OnSave);
             _skipButton.onClick.AddListener(OnSkip);
@@ -74,11 +78,29 @@ namespace FlappyRevolver.UI
 
         private void ShowValidation(string name)
         {
-            bool valid = PlayerNames.IsValid(name, out string error);
+            bool valid = IsValidName(name, out string error);
 
             // An empty field is the starting state, not a mistake: don't show "cannot be empty" until a save.
             _errorText.text = valid || string.IsNullOrEmpty(name) ? string.Empty : error;
             _saveButton.interactable = valid && !_isSaving;
+        }
+
+        // MobileCore's rules (not empty, no spaces or '#'), plus the game's 16-character limit. A generated UGS
+        // name longer than that is shown pre-filled with this error until the player shortens it.
+        private static bool IsValidName(string name, out string error)
+        {
+            if (!PlayerNames.IsValid(name, out error))
+            {
+                return false;
+            }
+
+            if (name.Length > MaxNameLength)
+            {
+                error = TooLongText;
+                return false;
+            }
+
+            return true;
         }
 
         private void OnSkip()
@@ -91,7 +113,7 @@ namespace FlappyRevolver.UI
 
         private async void OnSave()
         {
-            if (_isSaving || !Services.TryGet(out IPlayerAccountService account))
+            if (_isSaving || !IsValidName(_nameField.text, out _) || !Services.TryGet(out IPlayerAccountService account))
             {
                 return;
             }

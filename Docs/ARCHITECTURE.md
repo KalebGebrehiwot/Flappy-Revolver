@@ -158,8 +158,8 @@ Navigation        UINavigationManager
   once per UGS player ID, with Skip. The ID is saved after a save or a skip, so linking an anonymous account to
   Play Games (same ID) doesn't ask again; a new account (fresh install, other Play Games account) does.
   Settings has a "Change name" button that opens the same popup with Cancel. The popup saves through
-  `IPlayerAccountService.SetPlayerNameAsync`, checks names as the player types (`PlayerNames.IsValid`) and
-  shows backend errors inline. UGS appends `#1234` to every name.
+  `IPlayerAccountService.SetPlayerNameAsync`, checks names as the player types (`PlayerNames.IsValid` plus the
+  game's 16-character limit, `UsernameScreen.MaxNameLength`) and shows backend errors inline. UGS appends `#1234` to every name.
 - **Under 13:** players who answered "under 13" on the consent screen can't pick a public name (COPPA): no popup
   and no Change name button (`UsernamePrompt.CanChooseName`). They keep the name UGS generates.
 - Device requirements: the `MOBILECORE_PLAYGAMES` define, the App ID and Web Client ID in
