@@ -16,13 +16,14 @@ Assets/
     Ads/                FlappyRevolver.Ads       AdConsent, AdConsentStore
     Controls/           FlappyRevolver.Controls  GameplayControls (Input System actions)
     Friends/            FlappyRevolver.Friends   FriendsAccess, FriendsText
+    Leaderboards/       FlappyRevolver.Leaderboards  LeaderboardIds, ScoreSubmission
     Saving/             FlappyRevolver.Saving    PlayerPrefsKeys
     UI/                 FlappyRevolver.UI        UIScreen subclasses, AdConsentPrompt, UsernamePrompt,
-                                                 PlayerHandle, FriendRow, FriendRowList
+                                                 PlayerHandle, FriendRow, FriendRowList, LeaderboardRow
     Editor/             FlappyRevolver.EditorTools  SceneReferenceCheck; Setup/ (scene setup scripts)
   Scenes/               GameScene.unity: the only scene, reloaded on restart.
   Prefabs/              Bullet, BonusTarget2, FlappyBird, Pillars_Demo_{Bottom,Upper,Double}, ReloadPickup;
-                        UI/FriendRow (row of the friends and inbox lists)
+                        UI/FriendRow (friends and inbox lists), UI/LeaderboardRow (leaderboard lists)
   Resources/            DOTweenSettings.asset, MobileCore/LevelPlayAdSettings.asset
   Sprite/ Audio/ Animations/ Other/ (fonts and TMP SDF assets)
   Third-party (do not modify): Plugins/ (DOTween, Android), GooglePlayGames/, LevelPlay/,
@@ -62,7 +63,7 @@ UnityEvents (button OnClick, the rewarded-ad reward events) store them by name.
 
 ## Events (`EventManager`)
 `OnGameStart`, `OnShot(float)`, `OnReload(float)`, `OnBonusHit(int)`, `OnGameOver`, `OnGamePause`,
-`OnGameResume`, `OnRevive`, `OnLeaderBoardOpen`. Each is raised by a public method (`StartGameEvent`,
+`OnGameResume`, `OnRevive`. Each is raised by a public method (`StartGameEvent`,
 `ShotEvent`, ...), some of which scene buttons call. Subscribers add handlers in `OnEnable` and remove
 them in `OnDisable`. New gameplay events go here in the same style until the roadmap replaces it.
 
@@ -103,7 +104,7 @@ Navigation        UINavigationManager
 │   ├── PlayPanel        HudScreen
 │   ├── PausePanel       PauseScreen
 │   ├── GameOverPanel    GameOverScreen
-│   ├── LeaderBoardPanel LeaderboardScreen  (placeholder until v2.1.4)
+│   ├── LeaderBoardPanel LeaderboardScreen  (Global and Friends tabs)
 │   ├── SettingsPanel    SettingsScreen
 │   ├── FriendsPanel     FriendsScreen      (pushed by MenuScreen's Friends button)
 │   └── InboxPanel       InboxScreen        (pushed by FriendsScreen)
@@ -130,7 +131,7 @@ Navigation        UINavigationManager
 - Allow Cancel Pop (Android Back) is off on Menu, Hud, Pause, GameOver and Consent, so Back can't change
   screens behind the game state; it is on for Settings, Leaderboard, Friends, Inbox and the popups other than Consent.
 - Buttons are `UIButton`; entry and exit animations are `UIElementAnimation` recorded tweens.
-- `RowPrefab` and `ButtonExtraFeatures` are legacy UI helpers. DOTween is still installed, but no script
+- `ButtonExtraFeatures` is a legacy UI helper (not used in the scene). DOTween is still installed, but no script
   calls it anymore (`CameraFollow` and `Parallax` import it, with the calls commented out).
 
 ## Ads and consent
@@ -194,6 +195,24 @@ Navigation        UINavigationManager
 - Errors: `FriendResult.Error` is shown as is, except `Failed` (technical; logged, shown as a generic message).
 - Dashboard: Friends must be enabled in the UGS dashboard for the project.
 
+## Leaderboard (v2.1.4)
+- All through MobileCore `ILeaderboardService` (UGS Leaderboards on device, `MockLeaderboardService` in the Editor,
+  seeded with Riley 900, Jordan 700, Alex 500 and Sam 250). One leaderboard: `LeaderboardIds.HighScores`
+  (`high_scores`; dashboard: highest first, keep best).
+- **Submitting:** `GameOverScreen` sends `finalScore` through `ScoreSubmission.SubmitAsync` on entry (every game over;
+  0 is skipped) and then shows "Global rank #N", the rank of the player's best score. Failures are only logged.
+  At launch, `AccountStartup` runs `ScoreSubmission.SyncHighScoreAsync` after the friends refresh: it submits the
+  saved local high score if the leaderboard has no better one (scores from before v2.1.4, offline game overs).
+- **Screen:** `LeaderboardScreen` (menu `LeaderBoardButton` -> `UIManager.LeaderBoardUI`) has two tabs. Global: the
+  top 50 (`GetTopScoresAsync`). Friends: the player and their friends ranked among themselves
+  (`GetFriendsScoresAsync`). The `PlayerRow` under the list shows the player's rank, name and score (Global:
+  `GetPlayerScoreAsync`; Friends: their entry in that list) or "No score yet". Names drop the `#1234` suffix and the
+  player's own row is highlighted. Reloads on every entry and tab change; a newer load discards older results.
+- **Under 13:** they submit and see the Global tab under their UGS-generated name; the Friends tab is hidden
+  (`FriendsAccess.IsAllowed`).
+- The PlayFab-era leaderboard leftovers (`RowPrefab`, `EventManager.OnLeaderBoardOpen`, the placeholder text) were
+  removed in v2.1.4. Scores are client-submitted with no server validation.
+
 ## Persistence (`PlayerPrefs`)
 
 | Key | Written by | Notes |
@@ -231,7 +250,11 @@ optional `-dryRun`) do a milestone's scene wiring. They are idempotent and log e
 - `FriendsSetup` (v2.1.3): the `FriendRow` prefab, the menu's `PlayerHandle` and Friends button (with inbox badge),
   `FriendsPanel`, `InboxPanel`, `AddFriendPopup` and `ConfirmPopup`, copied from existing UI as placeholders.
 
-`SceneReferenceCheck` also checks the prefabs screens instantiate (`Prefabs/UI/FriendRow`).
+- `LeaderboardSetup` (v2.1.4): the `LeaderboardRow` prefab, the Leaderboard screen's tabs, list and `PlayerRow`,
+  `GameOverPanel/RankText`, and the menu `LeaderBoardButton` (turned on, moved to (250, -100)). Also removed the
+  legacy placeholder text and `Scripts/RowPrefab.cs`.
+
+`SceneReferenceCheck` also checks the prefabs screens instantiate (`Prefabs/UI/FriendRow`, `Prefabs/UI/LeaderboardRow`).
 
 ## Known legacy debt
 Left as is until a roadmap item migrates it:
