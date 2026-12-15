@@ -15,11 +15,14 @@ Assets/
     Accounts/           FlappyRevolver.Accounts  PlayerSignIn, AccountStartup
     Ads/                FlappyRevolver.Ads       AdConsent, AdConsentStore
     Controls/           FlappyRevolver.Controls  GameplayControls (Input System actions)
+    Friends/            FlappyRevolver.Friends   FriendsAccess, FriendsText
     Saving/             FlappyRevolver.Saving    PlayerPrefsKeys
-    UI/                 FlappyRevolver.UI        UIScreen subclasses, AdConsentPrompt, UsernamePrompt
+    UI/                 FlappyRevolver.UI        UIScreen subclasses, AdConsentPrompt, UsernamePrompt,
+                                                 PlayerHandle, FriendRow, FriendRowList
     Editor/             FlappyRevolver.EditorTools  SceneReferenceCheck; Setup/ (scene setup scripts)
   Scenes/               GameScene.unity: the only scene, reloaded on restart.
-  Prefabs/              Bullet, BonusTarget2, FlappyBird, Pillars_Demo_{Bottom,Upper,Double}, ReloadPickup
+  Prefabs/              Bullet, BonusTarget2, FlappyBird, Pillars_Demo_{Bottom,Upper,Double}, ReloadPickup;
+                        UI/FriendRow (row of the friends and inbox lists)
   Resources/            DOTweenSettings.asset, MobileCore/LevelPlayAdSettings.asset
   Sprite/ Audio/ Animations/ Other/ (fonts and TMP SDF assets)
   Third-party (do not modify): Plugins/ (DOTween, Android), GooglePlayGames/, LevelPlay/,
@@ -101,10 +104,14 @@ Navigation        UINavigationManager
 │   ├── PausePanel       PauseScreen
 │   ├── GameOverPanel    GameOverScreen
 │   ├── LeaderBoardPanel LeaderboardScreen  (placeholder until v2.1.4)
-│   └── SettingsPanel    SettingsScreen
+│   ├── SettingsPanel    SettingsScreen
+│   ├── FriendsPanel     FriendsScreen      (pushed by MenuScreen's Friends button)
+│   └── InboxPanel       InboxScreen        (pushed by FriendsScreen)
 └── Popups        UILayer  sort 100, Blocks Lower Layers on
     ├── Consent          ConsentScreen : UIResultScreen<AdConsent>
-    └── UsernamePopup    UsernameScreen : UIResultScreen<bool>  (Allow Cancel Pop on: Back = Skip/Cancel)
+    ├── UsernamePopup    UsernameScreen : UIResultScreen<bool>  (Allow Cancel Pop on: Back = Skip/Cancel)
+    ├── AddFriendPopup   AddFriendScreen
+    └── ConfirmPopup     ConfirmScreen : UIResultScreen<bool>   (yes/no, message as args)
 ```
 
 - Each screen fills its own UI. `UIManager` only decides what is pushed or popped:
@@ -121,7 +128,7 @@ Navigation        UINavigationManager
 
 - `UIManager.UpdateBulletUI()` forwards to `HudScreen` and `ReserveAmmoScreen`.
 - Allow Cancel Pop (Android Back) is off on Menu, Hud, Pause, GameOver and Consent, so Back can't change
-  screens behind the game state; it is on for Settings and Leaderboard.
+  screens behind the game state; it is on for Settings, Leaderboard, Friends, Inbox and the popups other than Consent.
 - Buttons are `UIButton`; entry and exit animations are `UIElementAnimation` recorded tweens.
 - `RowPrefab` and `ButtonExtraFeatures` are legacy UI helpers. DOTween is still installed, but no script
   calls it anymore (`CameraFollow` and `Parallax` import it, with the calls commented out).
@@ -162,9 +169,30 @@ Navigation        UINavigationManager
   game's 16-character limit, `UsernameScreen.MaxNameLength`) and shows backend errors inline. UGS appends `#1234` to every name.
 - **Under 13:** players who answered "under 13" on the consent screen can't pick a public name (COPPA): no popup
   and no Change name button (`UsernamePrompt.CanChooseName`). They keep the name UGS generates.
+- **Menu handle (v2.1.3):** `PlayerHandle` (top of `MenuPanel`) shows the UGS name without its suffix, an Edit
+  button (`UsernamePrompt.ChangeNameAsync`) and "Tag: Name#1234", which copies the full name
+  (`GUIUtility.systemCopyBuffer`). Hidden until the UGS account is signed in; redraws on `SignedIn` and
+  `PlayerNameChanged`. Under 13: name only.
 - Device requirements: the `MOBILECORE_PLAYGAMES` define, the App ID and Web Client ID in
   **Window → Google Play Games → Setup**, the project linked to a Unity Cloud project, and Google Play Games
   added as a UGS identity provider. Without them sign-in reports `Unavailable` and the game still runs.
+
+## Friends (v2.1.3)
+- All through MobileCore `IFriendsService` (UGS Friends 1.4.2 on device, `MockFriendsService` in the Editor with
+  Alex#1111, Sam#2222, Riley#4444 findable and a pending request from Jordan#3333). Players add each other by full
+  tag (`Name#1234`).
+- **Who:** `FriendsAccess.IsAllowed`: consent answered, not under 13 (COPPA), and the service exists. Players who
+  aren't allowed see no Friends button, no tag line, and the lists are never loaded.
+- **Launch:** `AccountStartup` calls `FriendsAccess.RefreshAtLaunchAsync()` after the username popup, so the inbox
+  badge on the menu's Friends button has a count. `FriendsScreen` reloads on every entry (changes from other devices).
+- **Screens:** `FriendsScreen` has two tabs, Friends (Remove, after `ConfirmScreen`) and Pending (requests the
+  player sent; Cancel), plus Add friend (`AddFriendScreen` popup, stays open after a send) and Inbox (n).
+  `InboxScreen` lists incoming requests with Accept and Reject (the sender isn't told). Every screen redraws on
+  `IFriendsService.Changed` while it is active; one call runs at a time, with the rows disabled meanwhile.
+- Rows: `FriendRowList` reuses `FriendRow` instances of `Prefabs/UI/FriendRow` between redraws (hidden, never
+  destroyed). Friends show the name without its suffix; inbox and pending rows show the full tag.
+- Errors: `FriendResult.Error` is shown as is, except `Failed` (technical; logged, shown as a generic message).
+- Dashboard: Friends must be enabled in the UGS dashboard for the project.
 
 ## Persistence (`PlayerPrefs`)
 
@@ -183,7 +211,7 @@ use string literals.
 - **MobileCore** (`com.kalebgebrehiwot.mobilecore`): `IAdService`, `IAuthService`, `IPlayerAccountService`,
   `ILeaderboardService`, `IFriendsService`, resolved through `KalebGebrehiwot.MobileCore.Services`. SDK
   modules register themselves when their SDK is installed; mocks are used in the Editor. Installed SDKs:
-  LevelPlay 9.7.1, UGS Authentication 3.9.1, UGS Leaderboards 2.4.1, Google Play Games (in `Assets/`).
+  LevelPlay 9.7.1, UGS Authentication 3.9.1, UGS Leaderboards 2.4.1, UGS Friends 1.4.2, Google Play Games (in `Assets/`).
 - **UGUI_Extension** (`com.kalebgebrehiwot.ugui_extension`): `UINavigationManager`, `UILayer`, `UIScreen`,
   `UIResultScreen<T>`, `UIButton`, `UIElementAnimation`. Requires the Input System.
 - Both are referenced in `Packages/manifest.json` by local `file:` path to their repos in
@@ -200,6 +228,10 @@ optional `-dryRun`) do a milestone's scene wiring. They are idempotent and log e
 - `AccountSetup` (v2.1.1): the `Account` object and the Settings Account row.
 - `UsernameSetup` (v2.1.2): `UsernamePrompt`, the Username popup and the Change name button. When it creates
   the button it re-spaces the Settings column (background 500×660; rows at y 240, 140, 20, -100, -220).
+- `FriendsSetup` (v2.1.3): the `FriendRow` prefab, the menu's `PlayerHandle` and Friends button (with inbox badge),
+  `FriendsPanel`, `InboxPanel`, `AddFriendPopup` and `ConfirmPopup`, copied from existing UI as placeholders.
+
+`SceneReferenceCheck` also checks the prefabs screens instantiate (`Prefabs/UI/FriendRow`).
 
 ## Known legacy debt
 Left as is until a roadmap item migrates it:
