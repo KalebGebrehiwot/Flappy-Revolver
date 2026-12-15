@@ -12,11 +12,12 @@ says which is which.
 Assets/
   Scripts/              Game code. No asmdef: everything compiles into Assembly-CSharp.
     (root)              Legacy scripts, global namespace (managers, player, world).
+    Accounts/           FlappyRevolver.Accounts  PlayerSignIn, AccountStartup
     Ads/                FlappyRevolver.Ads       AdConsent, AdConsentStore
     Controls/           FlappyRevolver.Controls  GameplayControls (Input System actions)
     Saving/             FlappyRevolver.Saving    PlayerPrefsKeys
     UI/                 FlappyRevolver.UI        UIScreen subclasses, AdConsentPrompt
-    Editor/             FlappyRevolver.EditorTools  SceneReferenceCheck
+    Editor/             FlappyRevolver.EditorTools  SceneReferenceCheck; Setup/ (scene setup scripts)
   Scenes/               GameScene.unity: the only scene, reloaded on restart.
   Prefabs/              Bullet, BonusTarget2, FlappyBird, Pillars_Demo_{Bottom,Upper,Double}, ReloadPickup
   Resources/            DOTweenSettings.asset, MobileCore/LevelPlayAdSettings.asset
@@ -130,7 +131,8 @@ Navigation        UINavigationManager
 - **Consent first:** `AdsManager.Start` awaits `AdConsentPrompt.GetConsentAsync()`, which returns the saved
   answer or pushes `ConsentScreen` (age first, then personalized ads) and saves it through `AdConsentStore`.
   `AdConsent.ApplyTo` sets `SetChildDirected`, `SetGdprConsent` and `SetCcpaDoNotSell`, then ads initialize.
-  `SettingsScreen` reopens the screen through `ChangeConsentAsync`.
+  `SettingsScreen` reopens the screen through `ChangeConsentAsync`. Callers waiting at the same time
+  (`AdsManager`, `AccountStartup`) share one request, so the screen opens once.
 - **Rewarded:** `ShowRewardedAd(0)` = revive, `ShowRewardedAd(1)` = ammo refill. The reward UnityEvent
   fires only on `AdResult.Completed`.
 - **Interstitial:** shown on restart once `PlaysSinceAd` > 10. `PlaysSinceAd` resets when an ad completes
@@ -138,6 +140,22 @@ Navigation        UINavigationManager
 - **Banner:** bottom, through `ShowBannerAd` / `DestroyBanner`.
 - Open risk before release: Google requires a certified TCF v2.2 CMP to serve AdMob in the EEA/UK. The
   custom consent screen covers LevelPlay's GDPR/CCPA/COPPA flags but not that requirement.
+
+## Accounts (sign-in)
+- Two layers, both through MobileCore: platform sign-in (`IAuthService`: Play Games on Android, the mock in
+  the Editor) and the UGS player account (`IPlayerAccountService`), which later features (usernames,
+  friends, leaderboards) are stored against.
+- `PlayerSignIn.SignInAsync(interactive)` runs both: platform first, then the account, which is linked to the
+  platform account or anonymous if platform sign-in failed (MobileCore links it once the platform signs in
+  later). It never throws and returns the platform result.
+- **Launch:** `AccountStartup` (on the `Account` scene object) waits for the consent answer, then signs in
+  silently. Failures are logged and the game carries on.
+- **Settings:** the Account row shows "Signed in as <Play Games name>" with a hint to switch accounts in the
+  Play Games app (Play Games has no sign-out or account switch API), or a "Sign in with Google Play Games"
+  button that signs in interactively.
+- Device requirements: the `MOBILECORE_PLAYGAMES` define, the App ID and Web Client ID in
+  **Window → Google Play Games → Setup**, the project linked to a Unity Cloud project, and Google Play Games
+  added as a UGS identity provider. Without them sign-in reports `Unavailable` and the game still runs.
 
 ## Persistence (`PlayerPrefs`)
 
@@ -166,6 +184,10 @@ use string literals.
 `FlappyRevolver.EditorTools.SceneReferenceCheck` (Tools > Flappy Revolver > Check Scene References, or
 `-executeMethod FlappyRevolver.EditorTools.SceneReferenceCheck.RunBatch`): lists the UI and ads
 components' serialized references in `GameScene` and reports empty or missing ones.
+
+Scene setup scripts (`Assets/Scripts/Editor/Setup/`, Tools > Flappy Revolver > Setup, `RunBatch` with an
+optional `-dryRun`) do a milestone's scene wiring. They are idempotent and log every change:
+- `AccountSetup` (v2.1.1): the `Account` object and the Settings Account row.
 
 ## Known legacy debt
 Left as is until a roadmap item migrates it:
