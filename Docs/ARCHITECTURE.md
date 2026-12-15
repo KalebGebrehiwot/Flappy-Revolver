@@ -1,0 +1,176 @@
+# Architecture
+
+Flappy Revolver is an endless 2D arcade game for Android (iOS later). The player is a revolver: each tap
+fires a shot, and the recoil moves and spins the gun through gaps between pillars. The game was built by
+hand, then migrated in v2.0.x to Unity 6, URP, the Input System and two of my packages
+(MobileCore and UGUI_Extension). Legacy scripts and migrated scripts live side by side, so this document
+says which is which.
+
+## Project layout
+
+```
+Assets/
+  Scripts/              Game code. No asmdef: everything compiles into Assembly-CSharp.
+    (root)              Legacy scripts, global namespace (managers, player, world).
+    Ads/                FlappyRevolver.Ads       AdConsent, AdConsentStore
+    Controls/           FlappyRevolver.Controls  GameplayControls (Input System actions)
+    Saving/             FlappyRevolver.Saving    PlayerPrefsKeys
+    UI/                 FlappyRevolver.UI        UIScreen subclasses, AdConsentPrompt
+    Editor/             FlappyRevolver.EditorTools  SceneReferenceCheck
+  Scenes/               GameScene.unity: the only scene, reloaded on restart.
+  Prefabs/              Bullet, BonusTarget2, FlappyBird, Pillars_Demo_{Bottom,Upper,Double}, ReloadPickup
+  Resources/            DOTweenSettings.asset, MobileCore/LevelPlayAdSettings.asset
+  Sprite/ Audio/ Animations/ Other/ (fonts and TMP SDF assets)
+  Third-party (do not modify): Plugins/ (DOTween, Android), GooglePlayGames/, LevelPlay/,
+  ExternalDependencyManager/, UnityCipher/, TextMesh Pro/, Editor/ (LevelPlay resolver installer)
+docs/                   ROADMAP.md, ARCHITECTURE.md; 12-07-2026_Migration/ is the v2.0.x archive.
+```
+
+## Scene singletons
+Everything lives in `GameScene` and talks through scene singletons set in `Awake`. Restarting the game
+reloads the scene (`SceneManager.LoadScene(0)`), which recreates all of them.
+
+| Singleton | Access | Role |
+|---|---|---|
+| `GameManager` | `GameManager._GameManInstance` | Game state, score, revive, restart, interstitial cadence, frame rate (60, no vSync). |
+| `EventManager` | `EventManager._EventManInstance` | C# `event Action` hub for gameplay events. |
+| `UIManager` | `UIManager.instance` | Routes game events to UGUI_Extension screen pushes and pops. |
+| `AdsManager` | `AdsManager.Instance` | Game-side wrapper over MobileCore `IAdService`; waits for ad consent. |
+| `AudioManager` | `GameManager.audioMan` | Plays `Sound`s by name (`PlaySound("Gunshot")`). |
+
+`UIManager` and `AdsManager` stay in the global namespace with their public method names because scene
+UnityEvents (button OnClick, the rewarded-ad reward events) store them by name.
+
+## Game state and loop
+`GameManager.GameState`: `MenuState`, `PlayState`, `PauseState`, `GameOverState`.
+
+- **Menu**: the player floats (gravity 0). A tap not over UI, or Space, raises `OnGameStart` and enters
+  `PlayState`. `Player` restores gravity, enables `PlayerControlls` and fires the first shot.
+- **Play**: `Time.timeScale = 1`. Hitting a `Ground` or `Pillar` collider disables the player and raises
+  `OnGameOver`.
+- **Pause**: `Time.timeScale = 0`. Resume runs a 3-second real-time countdown before returning to `PlayState`.
+- **Game over**: final score is saved if it beats the high score, and `PlaysSinceAd` is incremented.
+  The player can revive once (rewarded ad), which returns to `MenuState` at the same X position with full
+  ammo and clears pillars within 4 units. Restart calls `GameManager.ReloadScene`.
+
+**Score:** `score` is the player's rounded X position. Final score = `score / 4 + BonusScore`
+(`BonusScore` comes from `OnBonusHit`, raised by `BonusTarget`).
+
+## Events (`EventManager`)
+`OnGameStart`, `OnShot(float)`, `OnReload(float)`, `OnBonusHit(int)`, `OnGameOver`, `OnGamePause`,
+`OnGameResume`, `OnRevive`, `OnLeaderBoardOpen`. Each is raised by a public method (`StartGameEvent`,
+`ShotEvent`, ...), some of which scene buttons call. Subscribers add handlers in `OnEnable` and remove
+them in `OnDisable`. New gameplay events go here in the same style until the roadmap replaces it.
+
+## Player
+- `PlayerControlls`: reads `GameplayControls` in `Update` during `PlayState`. A shot spawns a `Bullet`,
+  shows the muzzle flash, sets velocity from recoil (clamped to ±5), spins the gun, plays a sound and raises
+  `OnShot`. Ammo: a 6-round clip (`ammo`), then persistent back-up ammo (`BackUpAmmo` PlayerPref).
+  An empty gun plays `EmptyClip`.
+- `Player`: gravity by state, ignores collisions between layers 6 and 7, game over on collision.
+- `ReloadPickUp` (child of some pillars) raises `OnReload` and refreshes the ammo UI. `Spawner` removes
+  the pickup from about one pillar in five, never twice in a row.
+
+## World
+- `Spawner`: `Instantiate`s a random pillar prefab ahead of the player; the gap between spawns shrinks as
+  the score rises (down to 6 units). 60% chance of a bonus target between pillars; occasionally a
+  background `FlappyBird`.
+- `HorizontalMovement` (driven by `OnShot`), `Parallax`, `CameraFollow`, `FollowTransformOnX`.
+- Cleanup: `DestroyAfter`, `Bullet` (3 s or on hit), `BonusTarget`.
+- Nothing is pooled yet. New spawning code should use `UnityEngine.Pool.ObjectPool<T>`.
+
+## Input
+Input System only (Active Input Handling = Input System Package). `FlappyRevolver.Controls.GameplayControls`
+builds an `InputActionMap` in code: `Tap` (`<Pointer>/press`), `ShootKey` (Space) and `RefillAmmo` (R).
+Each owner (`GameManager`, `PlayerControlls`) creates an instance, enables it in `OnEnable`, disables it in
+`OnDisable` and disposes it in `OnDestroy`. Taps are polled in `Update` and ignored when
+`EventSystem.current.IsPointerOverGameObject()` is true. `RefillAmmo` is a development cheat, read only when
+`Debug.isDebugBuild` is true.
+
+## UI (UGUI_Extension)
+`UINavigationManager` with three `UILayer`s; the EventSystem uses `InputSystemUIInputModule`.
+
+```
+Navigation        UINavigationManager
+├── HUD           UILayer  sort -100, Takes Focus off
+│   └── BackupBulletHolster   ReserveAmmoScreen  (initial)
+├── Canvas        UILayer  sort 0
+│   ├── MenuPanel        MenuScreen         (initial, root)
+│   ├── PlayPanel        HudScreen
+│   ├── PausePanel       PauseScreen
+│   ├── GameOverPanel    GameOverScreen
+│   ├── LeaderBoardPanel LeaderboardScreen  (placeholder until v2.1.2)
+│   └── SettingsPanel    SettingsScreen
+└── Popups        UILayer  sort 100, Blocks Lower Layers on
+    └── Consent          ConsentScreen : UIResultScreen<AdConsent>
+```
+
+- Each screen fills its own UI. `UIManager` only decides what is pushed or popped:
+
+  | Event | Canvas layer | HUD layer |
+  |---|---|---|
+  | Game start | Push Hud (if not on the stack) | – |
+  | Pause | Push Pause | Pop ReserveAmmo |
+  | Resume | Pop Pause | Push ReserveAmmo |
+  | Game over | Push GameOver over Hud | Pop ReserveAmmo |
+  | Revive | Pop GameOver | Push ReserveAmmo |
+  | `LeaderBoardUI()` | Push Leaderboard | – |
+  | `MenuUI()` (Back) | PopToRoot (Menu) | – |
+
+- `UIManager.UpdateBulletUI()` forwards to `HudScreen` and `ReserveAmmoScreen`.
+- Allow Cancel Pop (Android Back) is off on Menu, Hud, Pause, GameOver and Consent, so Back can't change
+  screens behind the game state; it is on for Settings and Leaderboard.
+- Buttons are `UIButton`; entry and exit animations are `UIElementAnimation` recorded tweens.
+- `RowPrefab` and `ButtonExtraFeatures` are legacy UI helpers. DOTween is still installed, but no script
+  calls it anymore (`CameraFollow` and `Parallax` import it, with the calls commented out).
+
+## Ads and consent
+- All ads go through `Services.Get<IAdService>()` (MobileCore; LevelPlay on device, mocks in the Editor).
+  LevelPlay app key and ad unit IDs are in `Resources/MobileCore/LevelPlayAdSettings.asset`.
+- **Consent first:** `AdsManager.Start` awaits `AdConsentPrompt.GetConsentAsync()`, which returns the saved
+  answer or pushes `ConsentScreen` (age first, then personalized ads) and saves it through `AdConsentStore`.
+  `AdConsent.ApplyTo` sets `SetChildDirected`, `SetGdprConsent` and `SetCcpaDoNotSell`, then ads initialize.
+  `SettingsScreen` reopens the screen through `ChangeConsentAsync`.
+- **Rewarded:** `ShowRewardedAd(0)` = revive, `ShowRewardedAd(1)` = ammo refill. The reward UnityEvent
+  fires only on `AdResult.Completed`.
+- **Interstitial:** shown on restart once `PlaysSinceAd` > 10. `PlaysSinceAd` resets when an ad completes
+  or is skipped.
+- **Banner:** bottom, through `ShowBannerAd` / `DestroyBanner`.
+- Open risk before release: Google requires a certified TCF v2.2 CMP to serve AdMob in the EEA/UK. The
+  custom consent screen covers LevelPlay's GDPR/CCPA/COPPA flags but not that requirement.
+
+## Persistence (`PlayerPrefs`)
+
+| Key | Written by | Notes |
+|---|---|---|
+| `Highscore` | `StoreOrLoadScore` | Encrypted with UnityCipher Rijndael, key `GameManager.encryptionKey`. |
+| `BackUpAmmo` | `GameManager`, `PlayerControlls` | Starts at 6; refilled by the rewarded ad. |
+| `PlaysSinceAd` | `GameManager`, `AdsManager` | Interstitial cadence. |
+| `AdConsentAnswered`, `AdConsentIsChild`, `AdConsentPersonalizedAds` | `AdConsentStore` | Consent answer. |
+
+New keys go in `FlappyRevolver.Saving.PlayerPrefsKeys` (one `const string` each). Legacy scripts still
+use string literals.
+
+## Packages
+- **MobileCore** (`com.kalebgebrehiwot.mobilecore`): `IAdService`, `IAuthService`, `IPlayerAccountService`,
+  `ILeaderboardService`, `IFriendsService`, resolved through `KalebGebrehiwot.MobileCore.Services`. SDK
+  modules register themselves when their SDK is installed; mocks are used in the Editor. Installed SDKs:
+  LevelPlay 9.7.1, UGS Authentication 3.9.1, UGS Leaderboards 2.4.1, Google Play Games (in `Assets/`).
+- **UGUI_Extension** (`com.kalebgebrehiwot.ugui_extension`): `UINavigationManager`, `UILayer`, `UIScreen`,
+  `UIResultScreen<T>`, `UIButton`, `UIElementAnimation`. Requires the Input System.
+- Both are referenced in `Packages/manifest.json` by local `file:` path to their repos in
+  `Desktop/Unity/` (`Unity_Mobile_Core`, `Unity_UGUI_Extension`). API guides are in each package's
+  `Documentation~/`.
+
+## Editor tools
+`FlappyRevolver.EditorTools.SceneReferenceCheck` (Tools > Flappy Revolver > Check Scene References, or
+`-executeMethod FlappyRevolver.EditorTools.SceneReferenceCheck.RunBatch`): lists the UI and ads
+components' serialized references in `GameScene` and reports empty or missing ones.
+
+## Known legacy debt
+Left as is until a roadmap item migrates it:
+- Spawned objects use `Instantiate` / `Destroy` (no pooling).
+- `GameManager` and `PlayerControlls` have public fields, string-literal PlayerPrefs keys and a few
+  per-frame lookups and allocations (`GetComponent` in the resume countdown, `new WaitForSeconds` in the
+  muzzle flash).
+- `GameManager.Revive` uses `FindGameObjectsWithTag("Pillar")`.

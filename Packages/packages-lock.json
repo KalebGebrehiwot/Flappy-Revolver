@@ -1,21 +1,19 @@
 {
   "dependencies": {
     "com.kalebgebrehiwot.mobilecore": {
-      "version": "https://github.com/KalebGebrehiwot/Unity_Mobile_Template.git?path=/Packages/com.kalebgebrehiwot.mobilecore#v0.2.1",
+      "version": "file:../../Unity/Unity_Mobile_Core/Packages/com.kalebgebrehiwot.mobilecore",
       "depth": 0,
-      "source": "git",
-      "dependencies": {},
-      "hash": "154e337713e4decfeafde4514646abefcb86cdf1"
+      "source": "local",
+      "dependencies": {}
     },
     "com.kalebgebrehiwot.ugui_extension": {
-      "version": "https://github.com/KalebGebrehiwot/UGUI_Extension.git#1.0.0",
+      "version": "file:../../Unity/Unity_UGUI_Extension/Packages/com.kalebgebrehiwot.ugui_extension",
       "depth": 0,
-      "source": "git",
+      "source": "local",
       "dependencies": {
         "com.unity.inputsystem": "1.20.1",
         "com.unity.ugui": "2.6.0"
-      },
-      "hash": "ca46b7a330ebc164c33c70531bd5ed34206ed153"
+      }
     },
     "com.unity.2d.animation": {
       "version": "16.0.1",

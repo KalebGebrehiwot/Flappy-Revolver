@@ -6,7 +6,7 @@
 - **Unity Editor:** 6000.6.11f1
 - **Render Pipeline:** URP 17.6 (switched by the developer on 2026-12-07).
 - **Target Platform:** Android (`com.KalebGebrehiwot.FlappyRevolver`), IL2CPP scripting backend
-- **Current Objectives:** outlined in `Docs/12-07-2026_Migration/` (`GOAL.md`, `ROADMAP.md`)
+- **Docs:** design in `docs/ARCHITECTURE.md` (start there), roadmap and current objectives in `docs/ROADMAP.md`. `docs/12-07-2026_Migration/` is the archived v2.0.x migration plan.
 ---
 
 ## Transition Context (Manual → AI-Assisted)
@@ -29,47 +29,21 @@ This project was originally built entirely by hand. As we transition to AI-assis
 - **Protect Serialized Data:** Never rename a `public` or `[SerializeField]` field without adding `[UnityEngine.Serialization.FormerlySerializedAs("oldFieldName")]`. Renaming serialized fields without this attribute wipes data configured in Unity Prefabs and Scenes.
 - **Do not touch third-party assets or packages:** Never modify files inside `Assets/Plugins/`, `Assets/GooglePlayGames/`, `Assets/LevelPlay/`, `Assets/ExternalDependencyManager/`, `Assets/UnityCipher/`, `Assets/TextMesh Pro/`, `Packages/`, or `ProjectSettings/` without explicit permission.
   - **Exception:** `Packages/manifest.json` may be edited to add or update the package entries a roadmap milestone calls for. Say which lines changed in your response.
-  - Never edit anything under `Library/PackageCache/` (MobileCore, UGUI_Extension and the Unity packages live there). Read it freely for API reference.
+  - Never edit anything under `Library/PackageCache/` (the Unity packages live there). Read it freely for API reference.
+  - MobileCore and UGUI_Extension are local `file:` packages (see `docs/ARCHITECTURE.md`, Packages). Read their sources and `Documentation~/` guides freely, but don't edit them from a Flappy-Revolver task: changes go through those packages' own repos and roadmaps.
 
 ---
 
-## Current Directory Structure
+## Architecture
 
-```
-Assets/
-  Scripts/        All game code (flat, no asmdef → compiles into Assembly-CSharp)
-  Scenes/         GameScene.unity (the only scene; reloaded on restart)
-  Prefabs/        Bullet, BonusTarget2, FlappyBird, Pillars_Demo_{Bottom,Upper,Double}, ReloadPickup
-  Sprite/ Audio/ Animations/ Other/ (fonts + TMP SDF assets)
-  Resources/      DOTweenSettings.asset
-  Editor/         LevelPlay dependency-resolver installer (third-party)
-  -- Third-party (do not modify) --
-  Plugins/        Demigiant/DOTween, Android/
-  GooglePlayGames/, LevelPlay/, ExternalDependencyManager/, UnityCipher/, TextMesh Pro/
-Docs/             Migration goal + roadmap
-```
+Project layout, scene singletons, game loop, events, UI, ads and consent, persistence and packages are
+described in `docs/ARCHITECTURE.md`. Read it before changing a system, and update it when a change makes
+it wrong.
 
----
-
-## Architecture & Key Systems
-
-Legacy, hand-built architecture. Everything lives in one scene and talks through scene singletons:
-
-- **`GameManager`** (`GameManager._GameManInstance`): owns `GameState` (`MenuState`, `PlayState`, `PauseState`, `GameOverState`), score (`score` = player X position; final = `score/4 + BonusScore`), revive, scene reload, and the interstitial-ad cadence (`PlaysSinceAd`).
-- **`EventManager`** (`EventManager._EventManInstance`): C# `event Action` hub (`OnGameStart`, `OnShot`, `OnReload`, `OnBonusHit`, `OnGameOver`, `OnGamePause`, `OnGameResume`, `OnRevive`, `OnLeaderBoardOpen`). Systems subscribe in `OnEnable` and unsubscribe in `OnDisable`.
-- **`UIManager`** (`UIManager.instance`) + **`UIAnimator`**: HUD, menus, bullet UI.
-- **`AdsManager`** (`AdsManager.Instance`): thin wrapper over MobileCore `IAdService` (rewarded: index 0 = revive, 1 = ammo refill; interstitial on restart after 10+ plays). Public method names are kept for scene UnityEvents.
-- **`AudioManager`** + `Sound`: sounds played by name (`audioMan.PlaySound("Gunshot")`).
-- **Player:** `Player` (gravity by state, collision → game over) and `PlayerControlls` (tap to shoot; recoil drives movement; ammo + persistent back-up ammo).
-- **World:** `Spawner` (`Instantiate`s pillars, bonus targets and birds; distance shrinks as score rises), `Parallax`, `CameraFollow`, `HorizontalMovement`, `DestroyAfter`.
-- **Persistence:** `PlayerPrefs`. Keys: `Highscore` (encrypted with `UnityCipher` Rijndael through `StoreOrLoadScore`), `BackUpAmmo`, `PlaysSinceAd`.
-- **Input:** legacy Input Manager in gameplay code (`Input.touchCount` / `Input.GetKey`). Active Input Handling is **Both** until milestone 2.0.3.
-- **Tweening:** DOTween.
-
-### Packages being migrated to (see `Docs/12-07-2026_Migration/ROADMAP.md`)
-- **MobileCore** (`com.kalebgebrehiwot.mobilecore`, git tag `v0.2.1`): interfaces `IAdService`, `IAuthService`, `IPlayerAccountService`, `ILeaderboardService`, resolved through the static `KalebGebrehiwot.MobileCore.Services` registry. SDK modules (LevelPlay, Play Games, UGS) register themselves when their SDK is installed, and mocks are used in the Editor. Docs: `docs/integration-guide.md`, `docs/api-reference.md` in the repo.
-- **UGUI_Extension** (`com.kalebgebrehiwot.ugui_extension`, git tag `1.0.0`): `UINavigationManager` with layered screen stacks (`UIScreen`, `UIResultScreen<T>`), `UIButton`, `UIElementAnimation` recorded tweens. It requires the Input System and `InputSystemUIInputModule`. Docs: `Documentation~/API_Guide.md` in the package.
-- Once Unity has resolved them, both packages' sources are in `Library/PackageCache/`. Read the API guides there before using them.
+Packages, referenced by local `file:` path in `Packages/manifest.json`:
+- **MobileCore** (`com.kalebgebrehiwot.mobilecore`): `../Unity/Unity_Mobile_Core/Packages/com.kalebgebrehiwot.mobilecore` (relative to the project root). Guides: `Documentation~/API_Guide.md`, `Documentation~/Integration_Guide.md`.
+- **UGUI_Extension** (`com.kalebgebrehiwot.ugui_extension`): `../Unity/Unity_UGUI_Extension/Packages/com.kalebgebrehiwot.ugui_extension`. Guide: `Documentation~/API_Guide.md`.
+- Read the API guides before using either package.
 
 ---
 
