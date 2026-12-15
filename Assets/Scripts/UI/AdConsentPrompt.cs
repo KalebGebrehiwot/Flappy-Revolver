@@ -13,11 +13,25 @@ namespace FlappyRevolver.UI
     {
         [SerializeField] private UINavigationManager _navigation;
 
+        private Task<AdConsent> _pendingConsent;
+
         /// <summary>
         /// Returns the saved consent, or shows the consent screen and saves the answer.
+        /// Callers waiting at the same time (AdsManager, AccountStartup) share one request, so the screen opens once.
         /// Throws <see cref="OperationCanceledException"/> if the screen closed without an answer (scene unloaded).
         /// </summary>
-        public async Task<AdConsent> GetConsentAsync()
+        public Task<AdConsent> GetConsentAsync()
+        {
+            // A request that failed or was cancelled is not reused.
+            if (_pendingConsent == null || _pendingConsent.IsFaulted || _pendingConsent.IsCanceled)
+            {
+                _pendingConsent = LoadOrAskConsentAsync();
+            }
+
+            return _pendingConsent;
+        }
+
+        private async Task<AdConsent> LoadOrAskConsentAsync()
         {
             if (AdConsentStore.TryLoad(out AdConsent saved))
             {
@@ -47,6 +61,7 @@ namespace FlappyRevolver.UI
             }
 
             AdConsentStore.Save(result.Value);
+            _pendingConsent = Task.FromResult(result.Value);
 
             AdsManager ads = AdsManager.Instance;
             if (ads != null)
