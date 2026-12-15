@@ -16,7 +16,6 @@ public class EventManager : MonoBehaviour
     public event Action OnGameOver;
     public event Action OnGamePause;
     public event Action OnGameResume;
-    public event Action OnLeaderBoardOpen;
     public event Action OnRevive;
    
     
@@ -67,13 +66,6 @@ public class EventManager : MonoBehaviour
         if(OnGameResume != null)
         {
             OnGameResume();
-        }
-    }
-    public void OpenLeaderBoardEvent()
-    {
-        if(OnLeaderBoardOpen != null)
-        {
-            OnLeaderBoardOpen();
         }
     }
     public void ReviveEvent()

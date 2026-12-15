@@ -119,7 +119,6 @@ public sealed class UIManager : MonoBehaviour
         EventManager._EventManInstance.OnGamePause += PauseUI;
         EventManager._EventManInstance.OnGameResume += ResumeUI;
         EventManager._EventManInstance.OnRevive += ReviveUI;
-        EventManager._EventManInstance.OnLeaderBoardOpen += LeaderBoardUI;
     }
 
     private void OnDisable()
@@ -129,6 +128,5 @@ public sealed class UIManager : MonoBehaviour
         EventManager._EventManInstance.OnGamePause -= PauseUI;
         EventManager._EventManInstance.OnGameResume -= ResumeUI;
         EventManager._EventManInstance.OnRevive -= ReviveUI;
-        EventManager._EventManInstance.OnLeaderBoardOpen -= LeaderBoardUI;
     }
 }

@@ -1,5 +1,6 @@
 using System;
 using FlappyRevolver.Friends;
+using FlappyRevolver.Leaderboards;
 using FlappyRevolver.UI;
 using KalebGebrehiwot.MobileCore.Auth;
 using UnityEngine;
@@ -8,7 +9,8 @@ namespace FlappyRevolver.Accounts
 {
     /// <summary>
     /// Signs the player in silently at launch, after the ad consent screen has been answered, then offers
-    /// the username popup if this account hasn't been asked yet, then loads the friend lists.
+    /// the username popup if this account hasn't been asked yet, then loads the friend lists and puts the saved
+    /// high score on the leaderboard.
     /// A failed sign-in doesn't stop the game; the player can sign in later from Settings.
     /// </summary>
     public sealed class AccountStartup : MonoBehaviour
@@ -50,6 +52,16 @@ namespace FlappyRevolver.Accounts
 
                 // After the name popup, so a new name is already set when the friend lists load.
                 await FriendsAccess.RefreshAtLaunchAsync();
+
+                // Puts the saved high score on the leaderboard if it isn't there yet (scores from before
+                // v2.1.4, or a game-over submission that failed offline).
+                GameManager game = GameManager._GameManInstance;
+                if (this == null || game == null)
+                {
+                    return;
+                }
+
+                await ScoreSubmission.SyncHighScoreAsync(StoreOrLoadScore.GetScore(game.encryptionKey));
             }
             catch (OperationCanceledException)
             {

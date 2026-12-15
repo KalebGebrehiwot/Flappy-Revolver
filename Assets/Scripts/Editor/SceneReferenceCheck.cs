@@ -22,7 +22,7 @@ namespace FlappyRevolver.EditorTools
         private const string LogPrefix = "[RefCheck]";
 
         // Prefabs instantiated at runtime, so not in the scene.
-        private static readonly string[] CheckedPrefabs = { "Assets/Prefabs/UI/FriendRow.prefab" };
+        private static readonly string[] CheckedPrefabs = { "Assets/Prefabs/UI/FriendRow.prefab", "Assets/Prefabs/UI/LeaderboardRow.prefab" };
 
         [MenuItem("Tools/Flappy Revolver/Check Scene References")]
         private static void RunFromMenu()

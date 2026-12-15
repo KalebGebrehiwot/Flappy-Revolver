@@ -25,4 +25,7 @@ v2.0.x (Unity 6, MobileCore, UGUI_Extension, Input System, URP) is done; its roa
 - **Done when:** Authenticated players are able to invite, accept, reject friendships.
 ### v2.1.4 - Leaderboard.
 - Unity Leaderboards through MobileCore (`IPlayerAccountService` + `ILeaderboardService`), with the UI built in UGUI_Extension.
-** Done when: ** The final score is submitted on game over and a leaderboard screen shows the top scores and the player's rank.
+- There are remenants of the legacy leaderboard that relied on Playfabs. Please remove all of those to be replaced with the new system.
+- New Screen: 
+    - Leaderboard Screen: Accessible throught the main menu. The screen has two tabs named Global and Friends. As their name suggests the Global displays the global leaderboard and the Friends tab shows the leaderboard among friends. 
+** Done when: ** The final score is submitted on game over and a leaderboard screen shows the top scores and the player's rank besides their usernames(without the suffix #....).
