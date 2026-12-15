@@ -16,7 +16,7 @@ Assets/
     Ads/                FlappyRevolver.Ads       AdConsent, AdConsentStore
     Controls/           FlappyRevolver.Controls  GameplayControls (Input System actions)
     Saving/             FlappyRevolver.Saving    PlayerPrefsKeys
-    UI/                 FlappyRevolver.UI        UIScreen subclasses, AdConsentPrompt
+    UI/                 FlappyRevolver.UI        UIScreen subclasses, AdConsentPrompt, UsernamePrompt
     Editor/             FlappyRevolver.EditorTools  SceneReferenceCheck; Setup/ (scene setup scripts)
   Scenes/               GameScene.unity: the only scene, reloaded on restart.
   Prefabs/              Bullet, BonusTarget2, FlappyBird, Pillars_Demo_{Bottom,Upper,Double}, ReloadPickup
@@ -100,10 +100,11 @@ Navigation        UINavigationManager
 │   ├── PlayPanel        HudScreen
 │   ├── PausePanel       PauseScreen
 │   ├── GameOverPanel    GameOverScreen
-│   ├── LeaderBoardPanel LeaderboardScreen  (placeholder until v2.1.2)
+│   ├── LeaderBoardPanel LeaderboardScreen  (placeholder until v2.1.4)
 │   └── SettingsPanel    SettingsScreen
 └── Popups        UILayer  sort 100, Blocks Lower Layers on
-    └── Consent          ConsentScreen : UIResultScreen<AdConsent>
+    ├── Consent          ConsentScreen : UIResultScreen<AdConsent>
+    └── UsernamePopup    UsernameScreen : UIResultScreen<bool>  (Allow Cancel Pop on: Back = Skip/Cancel)
 ```
 
 - Each screen fills its own UI. `UIManager` only decides what is pushed or popped:
@@ -153,6 +154,14 @@ Navigation        UINavigationManager
 - **Settings:** the Account row shows "Signed in as <Play Games name>" with a hint to switch accounts in the
   Play Games app (Play Games has no sign-out or account switch API), or a "Sign in with Google Play Games"
   button that signs in interactively.
+- **Username (v2.1.2):** after launch sign-in, `UsernamePrompt` (on the `Account` object) shows `UsernameScreen`
+  once per UGS player ID, with Skip. The ID is saved after a save or a skip, so linking an anonymous account to
+  Play Games (same ID) doesn't ask again; a new account (fresh install, other Play Games account) does.
+  Settings has a "Change name" button that opens the same popup with Cancel. The popup saves through
+  `IPlayerAccountService.SetPlayerNameAsync`, checks names as the player types (`PlayerNames.IsValid`) and
+  shows backend errors inline. UGS appends `#1234` to every name.
+- **Under 13:** players who answered "under 13" on the consent screen can't pick a public name (COPPA): no popup
+  and no Change name button (`UsernamePrompt.CanChooseName`). They keep the name UGS generates.
 - Device requirements: the `MOBILECORE_PLAYGAMES` define, the App ID and Web Client ID in
   **Window → Google Play Games → Setup**, the project linked to a Unity Cloud project, and Google Play Games
   added as a UGS identity provider. Without them sign-in reports `Unavailable` and the game still runs.
@@ -165,6 +174,7 @@ Navigation        UINavigationManager
 | `BackUpAmmo` | `GameManager`, `PlayerControlls` | Starts at 6; refilled by the rewarded ad. |
 | `PlaysSinceAd` | `GameManager`, `AdsManager` | Interstitial cadence. |
 | `AdConsentAnswered`, `AdConsentIsChild`, `AdConsentPersonalizedAds` | `AdConsentStore` | Consent answer. |
+| `UsernamePromptedPlayerId` | `UsernamePrompt` | UGS player ID last offered the username popup. |
 
 New keys go in `FlappyRevolver.Saving.PlayerPrefsKeys` (one `const string` each). Legacy scripts still
 use string literals.
@@ -188,6 +198,8 @@ components' serialized references in `GameScene` and reports empty or missing on
 Scene setup scripts (`Assets/Scripts/Editor/Setup/`, Tools > Flappy Revolver > Setup, `RunBatch` with an
 optional `-dryRun`) do a milestone's scene wiring. They are idempotent and log every change:
 - `AccountSetup` (v2.1.1): the `Account` object and the Settings Account row.
+- `UsernameSetup` (v2.1.2): `UsernamePrompt`, the Username popup and the Change name button. When it creates
+  the button it re-spaces the Settings column (background 500×660; rows at y 240, 140, 20, -100, -220).
 
 ## Known legacy debt
 Left as is until a roadmap item migrates it:
