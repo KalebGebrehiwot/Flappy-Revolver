@@ -16,5 +16,8 @@ namespace FlappyRevolver.Saving
 
         /// <summary>1 if the player allowed personalized ads.</summary>
         public const string AdConsentPersonalizedAds = "AdConsentPersonalizedAds";
+
+        /// <summary>UGS player ID that was last offered the first-launch username popup (saved or skipped).</summary>
+        public const string UsernamePromptedPlayerId = "UsernamePromptedPlayerId";
     }
 }

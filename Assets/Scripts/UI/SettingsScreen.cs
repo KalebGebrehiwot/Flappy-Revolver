@@ -29,6 +29,11 @@ namespace FlappyRevolver.UI
         [Tooltip("Shown while signed in: \"To use a different account, switch it in the Play Games app.\"")]
         [SerializeField] private GameObject _switchAccountHint;
 
+        [Header("Username")]
+        [Tooltip("Hidden for players under 13 (they can't pick a public name).")]
+        [SerializeField] private UIButton _changeNameButton;
+        [SerializeField] private UsernamePrompt _usernamePrompt;
+
         private bool _isSigningIn;
 
         private void Awake()
@@ -36,6 +41,7 @@ namespace FlappyRevolver.UI
             _adPrivacyButton.onClick.AddListener(OnAdPrivacy);
             _backButton.onClick.AddListener(OnBack);
             _signInButton.onClick.AddListener(OnSignIn);
+            _changeNameButton.onClick.AddListener(OnChangeName);
         }
 
         // The screen is active only while it is on the stack, so this subscribes only while it can be seen.
@@ -58,6 +64,24 @@ namespace FlappyRevolver.UI
         protected override void OnBeforeEnter()
         {
             RefreshAccount();
+            RefreshChangeName();
+        }
+
+        private void RefreshChangeName()
+        {
+            _changeNameButton.gameObject.SetActive(UsernamePrompt.CanChooseName);
+        }
+
+        private async void OnChangeName()
+        {
+            try
+            {
+                await _usernamePrompt.ChangeNameAsync();
+            }
+            catch (Exception e)
+            {
+                Debug.LogException(e);
+            }
         }
 
         private void OnSignedIn(PlayerIdentity player)
@@ -130,6 +154,12 @@ namespace FlappyRevolver.UI
             try
             {
                 await _consentPrompt.ChangeConsentAsync();
+
+                // The age answer may have changed, which decides whether a name can be chosen.
+                if (this != null)
+                {
+                    RefreshChangeName();
+                }
             }
             catch (OperationCanceledException)
             {
