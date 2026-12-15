@@ -12,6 +12,7 @@ namespace FlappyRevolver.EditorTools
     /// Checks the serialized references of the game's UI and ads components in GameScene:
     /// lists every reference with the scene path it points to, and reports empty or missing ones,
     /// screens whose CanvasGroup alpha is not 1, and plain Buttons left inside the navigation root.
+    /// Also checks the game's UI prefabs that screens instantiate (<see cref="CheckedPrefabs"/>).
     /// Menu: Tools > Flappy Revolver > Check Scene References. Batch mode:
     /// -executeMethod FlappyRevolver.EditorTools.SceneReferenceCheck.RunBatch (exit code 1 on problems).
     /// </summary>
@@ -19,6 +20,9 @@ namespace FlappyRevolver.EditorTools
     {
         private const string ScenePath = "Assets/Scenes/GameScene.unity";
         private const string LogPrefix = "[RefCheck]";
+
+        // Prefabs instantiated at runtime, so not in the scene.
+        private static readonly string[] CheckedPrefabs = { "Assets/Prefabs/UI/FriendRow.prefab" };
 
         [MenuItem("Tools/Flappy Revolver/Check Scene References")]
         private static void RunFromMenu()
@@ -73,6 +77,25 @@ namespace FlappyRevolver.EditorTools
                     {
                         report.AppendLine($"{LogPrefix} ERROR plain Button (not UIButton): {PathOf(button.transform)}");
                         problems++;
+                    }
+                }
+            }
+
+            foreach (string prefabPath in CheckedPrefabs)
+            {
+                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
+                if (prefab == null)
+                {
+                    report.AppendLine($"{LogPrefix} ERROR   prefab {prefabPath} not found");
+                    problems++;
+                    continue;
+                }
+
+                foreach (MonoBehaviour behaviour in prefab.GetComponentsInChildren<MonoBehaviour>(true))
+                {
+                    if (behaviour != null && IsChecked(behaviour))
+                    {
+                        problems += CheckReferences(behaviour, report);
                     }
                 }
             }

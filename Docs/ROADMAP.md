@@ -19,6 +19,9 @@ v2.0.x (Unity 6, MobileCore, UGUI_Extension, Input System, URP) is done; its roa
 - Using the API provided by Mobile_Core we will implement a friends system.
 - New Screens: 
     - Add a friend page: Players send an invite to their friends by entering their "tag"(Their full UGS username: username#......).
+    - Friends List Page: See a list of friends. Each entry of a friend displays their name and has a remove friend button at the right end.
+    - Inbox Screen: This is where friend invites are listed. Each listing has the player name displayed and has an accept and reject button.
+- I would also like to add a Username handle at the top middle of the main menu  along with the high score display. The player's Username without the #.... suffix in bigger text. There should also be an edit button next to the username. Then in a smaller subtext underneath the user's full name with the suffix: with the prefex "Tag:...". Clicking the tag copies the players full name to the clipboard.
 - **Done when:** Authenticated players are able to invite, accept, reject friendships.
 ### v2.1.4 - Leaderboard.
 - Unity Leaderboards through MobileCore (`IPlayerAccountService` + `ILeaderboardService`), with the UI built in UGUI_Extension.
