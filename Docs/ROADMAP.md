@@ -1,4 +1,4 @@
-# v2.1.x (current)
+# v2.1.x
 v2.0.x (Unity 6, MobileCore, UGUI_Extension, Input System, URP) is done; its roadmap and plans are archived in `12-07-2026_Migration/`.
 
 ### v2.1.0 - Consent UI polish and release
@@ -29,3 +29,8 @@ v2.0.x (Unity 6, MobileCore, UGUI_Extension, Input System, URP) is done; its roa
 - New Screen: 
     - Leaderboard Screen: Accessible throught the main menu. The screen has two tabs named Global and Friends. As their name suggests the Global displays the global leaderboard and the Friends tab shows the leaderboard among friends. 
 ** Done when: ** The final score is submitted on game over and a leaderboard screen shows the top scores and the player's rank besides their usernames(without the suffix #....).
+# v2.2.x - (current)
+### v2.2.0 - UI polish, playtest, and release.
+- I will do some UI polish and wire up the third party services to prep for launch.
+- Play test with friends.
+- Push Update.

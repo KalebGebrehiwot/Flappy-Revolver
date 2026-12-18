@@ -1,11 +1,11 @@
 {
   "dependencies": {
     "com.kalebgebrehiwot.mobilecore": {
-      "version": "https://github.com/KalebGebrehiwot/Unity_Mobile_Template.git?path=/Packages/com.kalebgebrehiwot.mobilecore#v0.4.1",
+      "version": "https://github.com/KalebGebrehiwot/Unity_Mobile_Template.git?path=/Packages/com.kalebgebrehiwot.mobilecore#v0.5.1",
       "depth": 0,
       "source": "git",
       "dependencies": {},
-      "hash": "67acd6d48f4db111444d688922082b2025c23350"
+      "hash": "ee3cbe3c6b0ab2b4a5330e5fe70bcbb2c7f78f83"
     },
     "com.kalebgebrehiwot.ugui_extension": {
       "version": "https://github.com/KalebGebrehiwot/UGUI_Extension.git#1.0.1",
@@ -305,6 +305,19 @@
         "com.unity.services.core": "1.19.1",
         "com.unity.nuget.newtonsoft-json": "3.2.2",
         "com.unity.modules.unitywebrequest": "1.0.0"
+      },
+      "url": "https://packages.unity.com"
+    },
+    "com.unity.services.cloudcode": {
+      "version": "2.10.4",
+      "depth": 0,
+      "source": "registry",
+      "dependencies": {
+        "com.unity.services.core": "1.15.1",
+        "com.unity.services.wire": "1.2.3",
+        "com.unity.nuget.newtonsoft-json": "3.0.2",
+        "com.unity.modules.unitywebrequest": "1.0.0",
+        "com.unity.services.authentication": "3.5.1"
       },
       "url": "https://packages.unity.com"
     },
