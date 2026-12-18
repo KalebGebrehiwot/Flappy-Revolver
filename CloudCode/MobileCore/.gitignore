@@ -1,0 +1,8 @@
+bin/
+obj/
+*.ccm
+
+# Unity projects' .gitignore usually ignores *.csproj and *.sln (Unity regenerates its own).
+# This module's project files are source, so keep them.
+!MobileCore.csproj
+!MobileCore.sln
