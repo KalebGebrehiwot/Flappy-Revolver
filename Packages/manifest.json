@@ -1,7 +1,7 @@
 {
   "dependencies": {
-    "com.kalebgebrehiwot.mobilecore": "file:../../Unity/Unity_Mobile_Core/Packages/com.kalebgebrehiwot.mobilecore",
-    "com.kalebgebrehiwot.ugui_extension": "file:../../Unity/Unity_UGUI_Extension/Packages/com.kalebgebrehiwot.ugui_extension",
+    "com.kalebgebrehiwot.mobilecore": "https://github.com/KalebGebrehiwot/Unity_Mobile_Template.git?path=/Packages/com.kalebgebrehiwot.mobilecore#v0.4.1",
+    "com.kalebgebrehiwot.ugui_extension": "https://github.com/KalebGebrehiwot/UGUI_Extension.git#1.0.1",
     "com.unity.ai.navigation": "2.0.16",
     "com.unity.collab-proxy": "2.14.0",
     "com.unity.external-dependency-manager": "2.1.1",

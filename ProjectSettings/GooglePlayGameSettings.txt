@@ -1,2 +1,9 @@
 lastUpgrade=20100
 proj.pluginVersion=2.1.0
+proj.AppId=500671081256
+and.BundleId=com.KalebGebrehiwot.FlappyRevolver
+proj.classDir=Assets
+proj.ConstantsClassName=GPGSIds
+and.ResourceData=%3c%3fxml+version%3d%221.0%22+encoding%3d%22utf-8%22%3f%3e%0d%0a%3c%21--Google+Play+game+services+IDs.+Save+this+file+as+res%2fvalues%2fgames-ids.xml+in+your+project.--%3e%0d%0a%3cresources%3e%0d%0a++%3c%21--app_id--%3e%0d%0a++%3cstring+name%3d%22app_id%22+translatable%3d%22false%22%3e500671081256%3c%2fstring%3e%0d%0a++%3c%21--package_name--%3e%0d%0a++%3cstring+name%3d%22package_name%22+translatable%3d%22false%22%3ecom.KalebGebrehiwot.FlappyRevolver%3c%2fstring%3e%0d%0a++%3c%21--achievement+100+meters--%3e%0d%0a++%3cstring+name%3d%22achievement_100_meters%22+translatable%3d%22false%22%3eCgkIqNbJkskOEAIQAQ%3c%2fstring%3e%0d%0a++%3c%21--achievement+250+meters--%3e%0d%0a++%3cstring+name%3d%22achievement_250_meters%22+translatable%3d%22false%22%3eCgkIqNbJkskOEAIQAg%3c%2fstring%3e%0d%0a++%3c%21--achievement+500+meters--%3e%0d%0a++%3cstring+name%3d%22achievement_500_meters%22+translatable%3d%22false%22%3eCgkIqNbJkskOEAIQAw%3c%2fstring%3e%0d%0a++%3c%21--achievement+1000+meters--%3e%0d%0a++%3cstring+name%3d%22achievement_1000_meters%22+translatable%3d%22false%22%3eCgkIqNbJkskOEAIQBA%3c%2fstring%3e%0d%0a++%3c%21--leaderboard+Best+Gun-Slingers+in+the+West%21--%3e%0d%0a++%3cstring+name%3d%22leaderboard_best_gunslingers_in_the_west%22+translatable%3d%22false%22%3eCgkIqNbJkskOEAIQBQ%3c%2fstring%3e%0d%0a%3c%2fresources%3e
+and.ClientId=500671081256-mb2ejouc40k6v6eh8botujotlqi0ga24.apps.googleusercontent.com
+android.SetupDone=true
