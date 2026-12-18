@@ -12,6 +12,7 @@ namespace FlappyRevolver.UI
     /// Settings, opened from the menu. "Ad privacy" reopens the consent screen.
     /// The Account row shows who is signed in, or a sign-in button when silent sign-in failed.
     /// Play Games has no sign-out or account switch API, so switching accounts happens in the Play Games app.
+    /// "Delete my data" opens <see cref="DeleteDataScreen"/> (shown to every player, under 13 included).
     /// </summary>
     public sealed class SettingsScreen : UIScreen
     {
@@ -34,6 +35,9 @@ namespace FlappyRevolver.UI
         [SerializeField] private UIButton _changeNameButton;
         [SerializeField] private UsernamePrompt _usernamePrompt;
 
+        [Header("Data")]
+        [SerializeField] private UIButton _deleteDataButton;
+
         private bool _isSigningIn;
 
         private void Awake()
@@ -42,6 +46,7 @@ namespace FlappyRevolver.UI
             _backButton.onClick.AddListener(OnBack);
             _signInButton.onClick.AddListener(OnSignIn);
             _changeNameButton.onClick.AddListener(OnChangeName);
+            _deleteDataButton.onClick.AddListener(OnDeleteData);
         }
 
         // The screen is active only while it is on the stack, so this subscribes only while it can be seen.
@@ -102,6 +107,22 @@ namespace FlappyRevolver.UI
             _signInButton.gameObject.SetActive(!signedIn);
             _signInButton.interactable = true;
             _switchAccountHint.SetActive(signedIn);
+        }
+
+        private async void OnDeleteData()
+        {
+            try
+            {
+                await Navigation.Push<DeleteDataScreen>();
+            }
+            catch (OperationCanceledException)
+            {
+                // The scene was unloaded during the push.
+            }
+            catch (Exception e)
+            {
+                Debug.LogException(e);
+            }
         }
 
         private void OnBack()

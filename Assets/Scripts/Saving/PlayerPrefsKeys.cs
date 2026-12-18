@@ -5,6 +5,9 @@ namespace FlappyRevolver.Saving
     /// </summary>
     public static class PlayerPrefsKeys
     {
+        /// <summary>Legacy key (written by <c>StoreOrLoadScore</c> and <c>GameManager</c>): encrypted local high score.</summary>
+        public const string Highscore = "Highscore";
+
         /// <summary>Legacy key (also written by <c>GameManager</c> and <c>PlayerControlls</c>): back-up ammo count.</summary>
         public const string BackUpAmmo = "BackUpAmmo";
 
