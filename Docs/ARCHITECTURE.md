@@ -12,14 +12,15 @@ says which is which.
 Assets/
   Scripts/              Game code. No asmdef: everything compiles into Assembly-CSharp.
     (root)              Legacy scripts, global namespace (managers, player, world).
-    Accounts/           FlappyRevolver.Accounts  PlayerSignIn, AccountStartup
+    Accounts/           FlappyRevolver.Accounts  PlayerSignIn, AccountStartup, AccountDeletion
     Ads/                FlappyRevolver.Ads       AdConsent, AdConsentStore
     Controls/           FlappyRevolver.Controls  GameplayControls (Input System actions)
     Friends/            FlappyRevolver.Friends   FriendsAccess, FriendsText
     Leaderboards/       FlappyRevolver.Leaderboards  LeaderboardIds, ScoreSubmission
     Saving/             FlappyRevolver.Saving    PlayerPrefsKeys
     UI/                 FlappyRevolver.UI        UIScreen subclasses, AdConsentPrompt, UsernamePrompt,
-                                                 PlayerHandle, FriendRow, FriendRowList, LeaderboardRow
+                                                 PlayerHandle, FriendRow, FriendRowList, LeaderboardRow,
+                                                 DeleteDataScreen
     Editor/             FlappyRevolver.EditorTools  SceneReferenceCheck; Setup/ (scene setup scripts)
   Scenes/               GameScene.unity: the only scene, reloaded on restart.
   Prefabs/              Bullet, BonusTarget2, FlappyBird, Pillars_Demo_{Bottom,Upper,Double}, ReloadPickup;
@@ -29,6 +30,9 @@ Assets/
   Third-party (do not modify): Plugins/ (DOTween, Android), GooglePlayGames/, LevelPlay/,
   ExternalDependencyManager/, UnityCipher/, TextMesh Pro/, Editor/ (LevelPlay resolver installer)
 docs/                   ROADMAP.md, ARCHITECTURE.md; 12-07-2026_Migration/ is the v2.0.x archive.
+CloudCode/MobileCore/   MobileCore's Cloud Code module (server side of account deletion), copied from the
+                        package's CloudCode~ folder. Not compiled by Unity; built and deployed with dotnet
+                        and the UGS CLI (see Account deletion).
 ```
 
 ## Scene singletons
@@ -112,7 +116,8 @@ Navigation        UINavigationManager
     ├── Consent          ConsentScreen : UIResultScreen<AdConsent>
     ├── UsernamePopup    UsernameScreen : UIResultScreen<bool>  (Allow Cancel Pop on: Back = Skip/Cancel)
     ├── AddFriendPopup   AddFriendScreen
-    └── ConfirmPopup     ConfirmScreen : UIResultScreen<bool>   (yes/no, message as args)
+    ├── ConfirmPopup     ConfirmScreen : UIResultScreen<bool>   (yes/no, message as args)
+    └── DeleteDataPopup  DeleteDataScreen                       (pushed by Settings' Delete my data button)
 ```
 
 - Each screen fills its own UI. `UIManager` only decides what is pushed or popped:
@@ -130,6 +135,7 @@ Navigation        UINavigationManager
 - `UIManager.UpdateBulletUI()` forwards to `HudScreen` and `ReserveAmmoScreen`.
 - Allow Cancel Pop (Android Back) is off on Menu, Hud, Pause, GameOver and Consent, so Back can't change
   screens behind the game state; it is on for Settings, Leaderboard, Friends, Inbox and the popups other than Consent.
+  `DeleteDataScreen` turns it off while a deletion runs and after it succeeds (only OK, which reloads the scene, leaves).
 - Buttons are `UIButton`; entry and exit animations are `UIElementAnimation` recorded tweens.
 - `ButtonExtraFeatures` is a legacy UI helper (not used in the scene). DOTween is still installed, but no script
   calls it anymore (`CameraFollow` and `Parallax` import it, with the calls commented out).
@@ -178,6 +184,34 @@ Navigation        UINavigationManager
   **Window → Google Play Games → Setup**, the project linked to a Unity Cloud project, and Google Play Games
   added as a UGS identity provider. Without them sign-in reports `Unavailable` and the game still runs.
 
+## Account deletion (v2.2.1)
+Google Play and the App Store require in-app deletion of the account and its data. It goes through MobileCore's
+`IAccountDeletionService` (MobileCore v0.5.1).
+- **Button:** Settings → "Delete my data" (shown to every player, under 13 included) pushes `DeleteDataScreen`
+  on the Popups layer: a warning (what is deleted, can't be undone, the Play Games profile isn't affected), then
+  Delete or Cancel. While it runs, buttons are disabled and Back is ignored. On failure the account is kept and
+  the popup offers Try again (the deletion continues where it failed); `result.ToString()` is logged.
+- **What is deleted**, in order (MobileCore runs the steps):
+  1. `"Friends"` (MobileCore, UGS Friends): every friend, request and block.
+  2. `"ServerData"` (MobileCore `UGS.CloudCode` module): the player's scores on every live leaderboard, through
+     the Cloud Code module in `CloudCode/MobileCore`. Archived leaderboard versions can't be changed per player.
+  3. The UGS account, then sign-out with credentials cleared. If a step above fails, this doesn't run.
+  4. `"LocalData"` (`AccountDeletion`, added at `BeforeSceneLoad`): PlayerPrefs `Highscore` (or the launch
+     high-score sync would put it back on the leaderboard), `BackUpAmmo`, the three ad consent keys (so the age
+     question is asked again) and `UsernamePromptedPlayerId`. `PlaysSinceAd` is kept: it only paces interstitials
+     (planned to be replaced by a time interval).
+- **After:** "Your data was deleted" with OK, which reloads the scene with `SceneManager.LoadScene(0)` (not
+  `GameManager.ReloadScene`, which may show an interstitial). The launch flow then runs as on a fresh install:
+  consent, silent sign-in (Play Games stays signed in, so UGS creates a new, empty account linked to it),
+  username popup.
+- **Server setup** (needed on device; the Editor uses the mocks and has no `"ServerData"` step): a UGS service
+  account with only the Leaderboards Admin role, its key in the Secret Manager as
+  `MOBILECORE_SERVICE_ACCOUNT_KEY_ID` / `MOBILECORE_SERVICE_ACCOUNT_SECRET` (readable by Cloud Code), and the module
+  deployed as `MobileCore` to every environment builds use. Until then a deletion on device fails at
+  `"ServerData"` and keeps the account. Steps: MobileCore's Integration Guide, "Server-side cleanup with Cloud Code".
+- **Requests from the website** (Google Play's web link) are handled by hand: MobileCore's Integration Guide,
+  "Deleting a player by hand".
+
 ## Friends (v2.1.3)
 - All through MobileCore `IFriendsService` (UGS Friends 1.4.2 on device, `MockFriendsService` in the Editor with
   Alex#1111, Sam#2222, Riley#4444 findable and a pending request from Jordan#3333). Players add each other by full
@@ -219,7 +253,7 @@ Navigation        UINavigationManager
 |---|---|---|
 | `Highscore` | `StoreOrLoadScore` | Encrypted with UnityCipher Rijndael, key `GameManager.encryptionKey`. |
 | `BackUpAmmo` | `GameManager`, `PlayerControlls` | Starts at 6; refilled by the rewarded ad. |
-| `PlaysSinceAd` | `GameManager`, `AdsManager` | Interstitial cadence. |
+| `PlaysSinceAd` | `GameManager`, `AdsManager` | Interstitial cadence. Kept on account deletion; to be replaced by a time interval. |
 | `AdConsentAnswered`, `AdConsentIsChild`, `AdConsentPersonalizedAds` | `AdConsentStore` | Consent answer. |
 | `UsernamePromptedPlayerId` | `UsernamePrompt` | UGS player ID last offered the username popup. |
 
@@ -230,12 +264,13 @@ use string literals.
 - **MobileCore** (`com.kalebgebrehiwot.mobilecore`): `IAdService`, `IAuthService`, `IPlayerAccountService`,
   `ILeaderboardService`, `IFriendsService`, resolved through `KalebGebrehiwot.MobileCore.Services`. SDK
   modules register themselves when their SDK is installed; mocks are used in the Editor. Installed SDKs:
-  LevelPlay 9.7.1, UGS Authentication 3.9.1, UGS Leaderboards 2.4.1, UGS Friends 1.4.2, Google Play Games (in `Assets/`).
+  LevelPlay 9.7.1, UGS Authentication 3.9.1, UGS Leaderboards 2.4.1, UGS Friends 1.4.2, UGS Cloud Code 2.10.4
+  (3.x needs Unity 6000.7), Google Play Games (in `Assets/`).
 - **UGUI_Extension** (`com.kalebgebrehiwot.ugui_extension`): `UINavigationManager`, `UILayer`, `UIScreen`,
   `UIResultScreen<T>`, `UIButton`, `UIElementAnimation`. Requires the Input System.
-- Both are referenced in `Packages/manifest.json` by local `file:` path to their repos in
-  `Desktop/Unity/` (`Unity_Mobile_Core`, `Unity_UGUI_Extension`). API guides are in each package's
-  `Documentation~/`.
+- Both are referenced in `Packages/manifest.json` by git URL and tag (MobileCore `#v0.5.1`, UGUI_Extension
+  `#1.0.1`); their repos are in `Desktop/Unity/` (`Unity_Mobile_Core`, `Unity_UGUI_Extension`). API guides are in
+  each package's `Documentation~/`.
 
 ## Editor tools
 `FlappyRevolver.EditorTools.SceneReferenceCheck` (Tools > Flappy Revolver > Check Scene References, or
@@ -253,6 +288,10 @@ optional `-dryRun`) do a milestone's scene wiring. They are idempotent and log e
 - `LeaderboardSetup` (v2.1.4): the `LeaderboardRow` prefab, the Leaderboard screen's tabs, list and `PlayerRow`,
   `GameOverPanel/RankText`, and the menu `LeaderBoardButton` (turned on, moved to (250, -100)). Also removed the
   legacy placeholder text and `Scripts/RowPrefab.cs`.
+
+- `DeleteDataSetup` (v2.2.1): `Popups/DeleteDataPopup` (copied from the Username popup's parts) and Settings'
+  `DeleteDataButton` (copied from `AdPrivacyButton`). When it creates the button it re-spaces the Settings column
+  (background 500×780; rows at y 300, 200, 80, -40, -160, -280).
 
 `SceneReferenceCheck` also checks the prefabs screens instantiate (`Prefabs/UI/FriendRow`, `Prefabs/UI/LeaderboardRow`).
 
