@@ -36,9 +36,9 @@ Project layout, scene singletons, game loop, events, UI, ads and consent, persis
 described in `docs/ARCHITECTURE.md`. Read it before changing a system, and update it when a change makes
 it wrong.
 
-Packages, referenced by local `file:` path in `Packages/manifest.json`:
-- **MobileCore** (`com.kalebgebrehiwot.mobilecore`): `../Unity/Unity_Mobile_Core/Packages/com.kalebgebrehiwot.mobilecore` (relative to the project root). Guides: `Documentation~/API_Guide.md`, `Documentation~/Integration_Guide.md`.
-- **UGUI_Extension** (`com.kalebgebrehiwot.ugui_extension`): `../Unity/Unity_UGUI_Extension/Packages/com.kalebgebrehiwot.ugui_extension`. Guide: `Documentation~/API_Guide.md`.
+Custom Packages:
+- **MobileCore** (`com.kalebgebrehiwot.mobilecore`): Guides: `Documentation~/API_Guide.md`, `Documentation~/Integration_Guide.md`.
+- **UGUI_Extension** (`com.kalebgebrehiwot.ugui_extension`): Guide: `Documentation~/API_Guide.md`.
 - Read the API guides before using either package.
 
 ---
