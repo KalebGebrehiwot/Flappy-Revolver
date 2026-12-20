@@ -39,3 +39,9 @@ v2.0.x (Unity 6, MobileCore, UGUI_Extension, Input System, URP) is done; its roa
 - Users should get a warning/confirmation page after clicking the button. Confirming will lead to the user data deletion flow.
 - Claude: Reading through the integration guide implement this button and I will check it on a build.
 **Done when:** Users have an in-app option to delete their data. 
+### v2.2.2 - Attempt at fixing known bugs + fix wrong icon sizing.
+- Known Bugs:
+    - GPGS sign-in doesn't work. Fixed! Cloud Credentials weren't published.
+    - UGS services aren't working. Failed project link with project ID seems to cause all other UGS services to fail including Levelplay ads. Attempted fix: Making sure the project is linked to a project ID as I build the aab file.
+    - Icons look weird on android devices due to adaptive icons not being set right. Fixed! assigned the correct png files to each slot.
+- **Done when:** Update is launched and live.
