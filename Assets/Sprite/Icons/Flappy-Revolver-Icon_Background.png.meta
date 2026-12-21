@@ -1,10 +1,10 @@
 fileFormatVersion: 2
-guid: b4547d0acd7f1214ab60d2b9267d7d8e
+guid: a6504e916b9f49b4fbecd0e19602d9ac
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: 8231883178968501387
-    second: Flappy-Revolver-Icon-02_0
+      213: -8725140753431231613
+    second: Flappy-Revolver-Icon_Background_0
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -141,7 +141,7 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: Flappy-Revolver-Icon-02_0
+      name: Flappy-Revolver-Icon_Background_0
       rect:
         serializedVersion: 2
         x: 0
@@ -156,8 +156,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: b8c4eea03268d3270800000000000000
-      internalID: 8231883178968501387
+      spriteID: 383827866b21ae680800000000000000
+      internalID: -8725140753431231613
       vertices: []
       indices: 
       edges: []
@@ -176,7 +176,7 @@ TextureImporter:
     spriteCustomMetadata:
       entries: []
     nameFileIdTable:
-      Flappy-Revolver-Icon-02_0: 8231883178968501387
+      Flappy-Revolver-Icon_Background_0: -8725140753431231613
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 

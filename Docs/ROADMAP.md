@@ -44,4 +44,6 @@ v2.0.x (Unity 6, MobileCore, UGUI_Extension, Input System, URP) is done; its roa
     - GPGS sign-in doesn't work. Fixed! Cloud Credentials weren't published.
     - UGS services aren't working. Failed project link with project ID seems to cause all other UGS services to fail including Levelplay ads. Attempted fix: Making sure the project is linked to a project ID as I build the aab file.
     - Icons look weird on android devices due to adaptive icons not being set right. Fixed! assigned the correct png files to each slot.
-- **Done when:** Update is launched and live.
+- **Done when:** Issues are all addressed. Test Build is released (Done)
+### v2.2.3 - Minor UI Polish Pass and Screen and updated screenshots for the playstore front page.
+- **Done when:** v2.2.3 is sent for review.
