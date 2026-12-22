@@ -268,8 +268,8 @@ use string literals.
   (3.x needs Unity 6000.7), Google Play Games (in `Assets/`).
 - **UGUI_Extension** (`com.kalebgebrehiwot.ugui_extension`): `UINavigationManager`, `UILayer`, `UIScreen`,
   `UIResultScreen<T>`, `UIButton`, `UIElementAnimation`. Requires the Input System.
-- Both are referenced in `Packages/manifest.json` by git URL and tag (MobileCore `#v0.5.1`, UGUI_Extension
-  `#1.0.1`); their repos are in `Desktop/Unity/` (`Unity_Mobile_Core`, `Unity_UGUI_Extension`). API guides are in
+- Both are referenced in `Packages/manifest.json` by git URL and tag (MobileCore `#v0.6.0`, UGUI_Extension
+  `#v1.1.0`); their repos are in `Desktop/Unity/` (`Unity_Mobile_Core`, `Unity_UGUI_Extension`). API guides are in
   each package's `Documentation~/`.
 
 ## Editor tools
