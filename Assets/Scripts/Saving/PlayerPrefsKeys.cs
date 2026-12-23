@@ -22,5 +22,8 @@ namespace FlappyRevolver.Saving
 
         /// <summary>UGS player ID that was last offered the first-launch username popup (saved or skipped).</summary>
         public const string UsernamePromptedPlayerId = "UsernamePromptedPlayerId";
+
+        /// <summary>Master volume, 0 to 1 (float). Missing means full volume.</summary>
+        public const string MasterVolume = "MasterVolume";
     }
 }

@@ -14,6 +14,7 @@ Assets/
     (root)              Legacy scripts, global namespace (managers, player, world).
     Accounts/           FlappyRevolver.Accounts  PlayerSignIn, AccountStartup, AccountDeletion
     Ads/                FlappyRevolver.Ads       AdConsent, AdConsentStore
+    Audio/              FlappyRevolver.Audio     MasterVolume
     Controls/           FlappyRevolver.Controls  GameplayControls (Input System actions)
     Friends/            FlappyRevolver.Friends   FriendsAccess, FriendsText
     Leaderboards/       FlappyRevolver.Leaderboards  LeaderboardIds, ScoreSubmission
@@ -137,6 +138,9 @@ Navigation        UINavigationManager
   screens behind the game state; it is on for Settings, Leaderboard, Friends, Inbox and the popups other than Consent.
   `DeleteDataScreen` turns it off while a deletion runs and after it succeeds (only OK, which reloads the scene, leaves).
 - Buttons are `UIButton`; entry and exit animations are `UIElementAnimation` recorded tweens.
+- **Volume (v2.2.4):** `PauseScreen`'s slider sets `MasterVolume`, which drives `AudioListener.volume`, so it scales
+  every sound on top of its own `Sound.volume`. It applies while dragging, is saved when the screen closes or the app
+  goes to the background, and is restored before the first scene loads.
 - `ButtonExtraFeatures` is a legacy UI helper (not used in the scene). DOTween is still installed, but no script
   calls it anymore (`CameraFollow` and `Parallax` import it, with the calls commented out).
 
@@ -199,7 +203,7 @@ Google Play and the App Store require in-app deletion of the account and its dat
   4. `"LocalData"` (`AccountDeletion`, added at `BeforeSceneLoad`): PlayerPrefs `Highscore` (or the launch
      high-score sync would put it back on the leaderboard), `BackUpAmmo`, the three ad consent keys (so the age
      question is asked again) and `UsernamePromptedPlayerId`. `PlaysSinceAd` is kept: it only paces interstitials
-     (planned to be replaced by a time interval).
+     (planned to be replaced by a time interval). `MasterVolume` is kept: it is a device preference.
 - **After:** "Your data was deleted" with OK, which reloads the scene with `SceneManager.LoadScene(0)` (not
   `GameManager.ReloadScene`, which may show an interstitial). The launch flow then runs as on a fresh install:
   consent, silent sign-in (Play Games stays signed in, so UGS creates a new, empty account linked to it),
@@ -256,6 +260,7 @@ Google Play and the App Store require in-app deletion of the account and its dat
 | `PlaysSinceAd` | `GameManager`, `AdsManager` | Interstitial cadence. Kept on account deletion; to be replaced by a time interval. |
 | `AdConsentAnswered`, `AdConsentIsChild`, `AdConsentPersonalizedAds` | `AdConsentStore` | Consent answer. |
 | `UsernamePromptedPlayerId` | `UsernamePrompt` | UGS player ID last offered the username popup. |
+| `MasterVolume` | `MasterVolume` | Float 0 to 1, default 1. Kept on account deletion. |
 
 New keys go in `FlappyRevolver.Saving.PlayerPrefsKeys` (one `const string` each). Legacy scripts still
 use string literals.
@@ -292,6 +297,9 @@ optional `-dryRun`) do a milestone's scene wiring. They are idempotent and log e
 - `DeleteDataSetup` (v2.2.1): `Popups/DeleteDataPopup` (copied from the Username popup's parts) and Settings'
   `DeleteDataButton` (copied from `AdPrivacyButton`). When it creates the button it re-spaces the Settings column
   (background 500×780; rows at y 300, 200, 80, -40, -160, -280).
+
+- `VolumeSetup` (v2.2.4): `PausePanel/VolumeSlider` and `VolumeLabel`, built from `Square`, `Circle` and the Paused text
+  as placeholders.
 
 `SceneReferenceCheck` also checks the prefabs screens instantiate (`Prefabs/UI/FriendRow`, `Prefabs/UI/LeaderboardRow`).
 
