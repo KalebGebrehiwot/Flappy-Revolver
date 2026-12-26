@@ -47,7 +47,7 @@ v2.0.x (Unity 6, MobileCore, UGUI_Extension, Input System, URP) is done; its roa
 - **Done when:** Issues are all addressed. Test Build is released (Done)
 ### v2.2.3 - Update the MobileCore and UGUI_Extension packages.
 -**Done!**
-### v2.2.4 - Volume adjuster in pause menu and updated screenshots for the playstore front page.
+### v2.3.0 - Volume adjuster in pause menu and updated screenshots for the playstore front page.
 - Implement a master volume slider in the pause menu.
 - Have the player's volume level of choice be saved locally in playerprefs so they don't have to adjust it everytime.
 - **Done when:** v2.2.4 has a functioning volume slider and is sent for review.

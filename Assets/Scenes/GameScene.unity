@@ -2969,6 +2969,63 @@ RectTransform:
   m_AnchoredPosition: {x: 0, y: 130}
   m_SizeDelta: {x: 600, y: 80}
   m_Pivot: {x: 0.5, y: 0.5}
+--- !u!1001 &202974103
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 3699844609214770725, guid: 9a36fa321a07a08448a8724fef284c11, type: 3}
+      propertyPath: m_Name
+      value: ReloadPickup
+      objectReference: {fileID: 0}
+    - target: {fileID: 3699844609214770744, guid: 9a36fa321a07a08448a8724fef284c11, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 8
+      objectReference: {fileID: 0}
+    - target: {fileID: 3699844609214770744, guid: 9a36fa321a07a08448a8724fef284c11, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3699844609214770744, guid: 9a36fa321a07a08448a8724fef284c11, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3699844609214770744, guid: 9a36fa321a07a08448a8724fef284c11, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 3699844609214770744, guid: 9a36fa321a07a08448a8724fef284c11, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3699844609214770744, guid: 9a36fa321a07a08448a8724fef284c11, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3699844609214770744, guid: 9a36fa321a07a08448a8724fef284c11, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3699844609214770744, guid: 9a36fa321a07a08448a8724fef284c11, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3699844609214770744, guid: 9a36fa321a07a08448a8724fef284c11, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3699844609214770744, guid: 9a36fa321a07a08448a8724fef284c11, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 9a36fa321a07a08448a8724fef284c11, type: 3}
 --- !u!1 &214789415
 GameObject:
   m_ObjectHideFlags: 0
@@ -20111,8 +20168,8 @@ MonoBehaviour:
     source: {fileID: 0}
   - name: ReloadSound
     clip: {fileID: 8300000, guid: 4de22ddb7e807a745b633d72da7259b8, type: 3}
-    volume: 0.5
-    pitch: 1
+    volume: 0.35
+    pitch: 0.9
     source: {fileID: 0}
   - name: EmptyClip
     clip: {fileID: 8300000, guid: a9d3b35b6ae0700489e6e3ba0fe21646, type: 3}
@@ -24333,6 +24390,7 @@ SceneRoots:
   - {fileID: 2120235261}
   - {fileID: 1536805642}
   - {fileID: 1163892124}
+  - {fileID: 202974103}
   - {fileID: 3262386512879102268}
   - {fileID: 7887272654269821220}
   - {fileID: 604634180}
